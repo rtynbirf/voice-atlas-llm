@@ -7,7 +7,7 @@
 Куётся СТРОГО из фактов страницы: файлы, папки, коммиты, лексикон README, топики.
 Один исходник: песочница правит CFG атрибутом, автопилот в репо несёт свой CFG.
 Только stdlib — работает в GitHub Actions."""
-import hashlib, json, os, re, subprocess
+import hashlib, json, os, re, subprocess, urllib.request
 
 try:
     CFG = json.loads(r'''{"name": "voice-atlas-llm", "num": 59, "school": "АРФА ГОЛОСОВ", "desc": "Атлас-LLM: модель-эксперт по клонированию голоса (дизентанглмент, TTS/VC/SVC/SVS) — LoRA-обучение на корпусе атласа 2026, RAG, гейты качества", "topics": ["atlas", "llm", "lora", "python", "speech", "tts", "voice-cloning"], "releases": 8, "palette": {"bg": "#EFE6CF", "bg2": "#F6EFDC", "ink": "#241C10", "gold": "#9A7B23", "gold2": "#C9A227", "dim": "#6E6249", "accent": "#C43B27"}}''')
@@ -23,6 +23,52 @@ STOP = {"полимат", "полимата", "кузня", "кузни", "revo"
         "дома", "доме", "хозяин", "хозяина", "github", "gitlab", "https", "http", "com",
         "org", "net", "www", "readme", "license", "репозиторий", "репо", "страница",
         "страницы", "which", "their", "there", "about", "сайте", "проекта", "проект"}
+
+
+def measure_releases():
+    """РЕЛИЗОВ = измерение (release-canon 2026-11-29): atom-фид релизов (безлимитный),
+    при 10 записях — уточнение по GitHub API (фид режется на десятке),
+    при отказе сети — прежнее значение CFG (честная деградация, не выдумка)."""
+    repo = os.environ.get("GITHUB_REPOSITORY") or ""
+    if not repo:
+        try:
+            u = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True,
+                               text=True).stdout.strip()
+            m = re.search(r"github\.com[/:](.+?)(\.git)?/?$", u)
+            repo = m.group(1) if m else ""
+        except Exception:
+            repo = ""
+    if not repo:
+        return CFG.get("releases") or 0
+    try:
+        req = urllib.request.Request(f"https://github.com/{repo}/releases.atom",
+                                     headers={"User-Agent": "revo-passport"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            xml = r.read().decode("utf-8", "replace")
+        n = len(re.findall(r"<entry>", xml))
+        if n < 10:
+            return n
+    except Exception:
+        pass
+    url = f"https://api.github.com/repos/{repo}/releases?per_page=100"
+    req = urllib.request.Request(url, headers={"User-Agent": "revo-passport",
+                                               "Accept": "application/vnd.github+json"})
+    tokh = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
+    if tokh:
+        req.add_header("Authorization", f"Bearer {tokh}")
+    try:
+        n = 0
+        page = 1
+        while page <= 10:
+            with urllib.request.urlopen(f"{url}&page={page}", timeout=30) as r:
+                batch = json.loads(r.read().decode())
+            n += len(batch)
+            if len(batch) < 100:
+                break
+            page += 1
+        return n
+    except Exception:
+        return CFG.get("releases") or 0
 
 
 def esc(s):
@@ -289,7 +335,7 @@ def collect_local():
     if os.path.exists("README.md"):
         readme = open("README.md", encoding="utf-8", errors="ignore").read()
     f = facts_from_paths(paths, int(n_commits or 1), last_date, size_kb, readme,
-                         CFG.get("topics") or [], CFG.get("desc") or "", CFG.get("releases") or 0)
+                         CFG.get("topics") or [], CFG.get("desc") or "", measure_releases())
     return f
 
 
