@@ -1,0 +1,33 @@
+name: pentad
+on:
+  push:
+    paths-ignore:
+      - 'dm/**'
+  schedule:
+    - cron: '21 22 * * 3'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  pentad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: испытание автомата (selftest)
+        run: python3 pentad/pentad.py --selftest
+      - name: тик автомата (наблюдение -> переход -> состояние)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 pentad/pentad.py --tick dm/ledger.jsonl --observe "https://api.github.com/repos/rtynbirf/voice-atlas-llm" --emit dm/state.json || echo "наблюдение не состоялось (сеть/лимиты) — автомат переждал"
+      - name: запись (ЗАПИСАТЬ)
+        run: |
+          if [ -n "$(git status --porcelain dm/)" ]; then
+            git config user.name "pentad-bot"
+            git config user.email "pentad-bot@users.noreply.github.com"
+            git add dm/
+            git commit -m "[pentad] тик: свидетельство записано, состояние пересчитано"
+            git push
+          else
+            echo "мир не изменился — автомат стоит"
+          fi
