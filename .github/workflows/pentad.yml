@@ -26,8 +26,12 @@ jobs:
             git config user.name "pentad-bot"
             git config user.email "pentad-bot@users.noreply.github.com"
             git add dm/
-            git commit -m "[pentad] тик: свидетельство записано, состояние пересчитано"
-            git push
+            git commit -m "[pentad] тик: свидетельство записано, состояние пересчитано" || echo "нечего коммитить"
+            for i in 1 2 3; do
+              git pull --rebase origin "$GITHUB_REF_NAME" || true
+              git push origin HEAD:"$GITHUB_REF_NAME" && break
+              echo "push отклонён (гонка), попытка $i" && sleep 3
+            done
           else
             echo "мир не изменился — автомат стоит"
           fi
