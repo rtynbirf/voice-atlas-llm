@@ -1,8 +1,8 @@
 {
  "hologram": 1,
- "root": "621b2d6c1427625ce1c330bc24739b96c8675aca248663da39c7421f7333dfe3",
- "n": 88,
- "storage": 82,
+ "root": "a96ba5758f38ce3882d47249a55e45a6d93a2ba3e5b195ce9e6bcedbf144749f",
+ "n": 90,
+ "storage": 84,
  "r": 3,
  "self": {
   "name": "voice-atlas-llm",
@@ -13,7 +13,7 @@
  "index": [
   {
    "name": ".github",
-   "hash": "349a71a6570f9a86946311fa1e8685b94300d0f807b8da6e2ddec429f1307165"
+   "hash": "19954307b3c20780f38e099295a19b0a430cdb15bbaf261e2fc3c88f059d30aa"
   },
   {
    "name": "H-PE11-PHOENIX",
@@ -196,6 +196,10 @@
    "hash": "4184a0823df2693134f4b35f4baa6bc9d29743acfc88d1338d0a7ebbf2141cb2"
   },
   {
+   "name": "mirror-vault",
+   "hash": "1033e89e36da1a5fce7e627f8b6635103fccef9e2f96eb1691be74a4f8f3e19b"
+  },
+  {
    "name": "nemoy-svidetel",
    "hash": "8ca4ba1fd073529d4c94154c584e4f667048170f149bfc1a27882ae9ba1f4295"
   },
@@ -328,6 +332,10 @@
    "hash": "459de4126c0b9d0ea6c5687799441e0610c09589a02659b24697520a06d3e29e"
   },
   {
+   "name": "svobodny-dom",
+   "hash": "880245e75cfdc2be391c6b635cbcff76cdaa650785d7d2e813eec9047f24150b"
+  },
+  {
    "name": "task-graph-propagator",
    "hash": "2e60d7c2423cf0064b1b01822520e7646af2c5f8d3a81e593221edb610e614db"
   },
@@ -365,6 +373,12 @@
   }
  ],
  "flesh": [
+  {
+   "name": "mirror-vault",
+   "desc": "Зеркало-хранилище аккаунта rtynbirf: release-активы = части полного зеркала. Сборка: скачать все активы release mirror-2026-12-01 в одну папку, bash СОБРАТЬ-ЗЕРКАЛО.sh",
+   "lang": "",
+   "cluster": ""
+  },
   {
    "name": "uace",
    "desc": "КНИГА UACE",
