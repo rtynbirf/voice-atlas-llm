@@ -1,8 +1,8 @@
 {
  "hologram": 1,
- "root": "452ffac5497ab42866b71238d0463cb352480ecd5422ba3a985418c1250f5179",
- "n": 80,
- "storage": 74,
+ "root": "621b2d6c1427625ce1c330bc24739b96c8675aca248663da39c7421f7333dfe3",
+ "n": 88,
+ "storage": 82,
  "r": 3,
  "self": {
   "name": "voice-atlas-llm",
@@ -17,7 +17,7 @@
   },
   {
    "name": "H-PE11-PHOENIX",
-   "hash": "870ad1fb751b8b663497ed4722dbcd46f80b14dff4c606aa208e41d7904a700d"
+   "hash": "915e31ff7fe143c77324c3b88bbe473ef03cb219bfc46d931d66cd09e3b3828f"
   },
   {
    "name": "POLYMATH-ATLAS-GESTALT-CANON",
@@ -56,6 +56,10 @@
    "hash": "00bf7a48c328bf939c5ec37f413b7ef4ab7a23f8618e57bd916cdc57ece83942"
   },
   {
+   "name": "disciplina-myshleniya",
+   "hash": "2d3858a849da7f214351aee4a280d07c076d3339a8296465aaeb1dc36c2bb4ba"
+  },
+  {
    "name": "dogovor",
    "hash": "8a6dd9dbaf6739777e4b216a9ddb4ea20d501c32ccff03c44be917db7e7a92ac"
   },
@@ -92,12 +96,20 @@
    "hash": "750ab23a4fc0f56ca89707239f474bc1a96897f029480948e42d2afc285d33dc"
   },
   {
+   "name": "factum",
+   "hash": "55ac6ab01aec8527e6da29fc16c832fb11a3a6b1d8a7d45b785aa438612f9d6a"
+  },
+  {
    "name": "fond-host",
    "hash": "867d6c9d8784f8a304d1b96c0ead4de69880be20137f27debf82d2cf39af1a5c"
   },
   {
    "name": "free-man",
    "hash": "1a4781b6d50aaa74d06be8b6ff61ff34911c288c1881e59b86cd9b4cfd70be2a"
+  },
+  {
+   "name": "genesis-v05",
+   "hash": "81ecdd9e50009e532a5452464def3a287be43b04687abb35b8c71e1260710009"
   },
   {
    "name": "github-doctrine",
@@ -117,7 +129,7 @@
   },
   {
    "name": "hologram",
-   "hash": "0f949366ccd47c33a83fa4541208e5d5a0ce9151729aef754eaa57fbfe81066f"
+   "hash": "7e936c01f00bc4d42a7b4a1f59866c5e5d8973a06ca15803e0b790d086cb91a8"
   },
   {
    "name": "index",
@@ -133,7 +145,7 @@
   },
   {
    "name": "karaoke-dream",
-   "hash": "50394affadfef6882d31ffbb7febe3621a8e5a3897eb6fd22146055410ef1796"
+   "hash": "7f4a7cec3766a8f832450f723f9cf005cd691f9c71f1c2ee90d7691d3b0a227f"
   },
   {
    "name": "karta",
@@ -156,6 +168,10 @@
    "hash": "3d926ab6bae3e67e934cac324ca26c8f7f2f5713fce07bb58dee394d86157b59"
   },
   {
+   "name": "lex-domus",
+   "hash": "4926b3b240cb5aa835ed45b5604837752c20aee103f506d8189c633e49560608"
+  },
+  {
    "name": "lex-naturae",
    "hash": "d9a4220807d9784b7accefe55fbd64922b0c9d73b947bc44c77eafb6e4b60b89"
   },
@@ -172,8 +188,24 @@
    "hash": "45ce8d2f592c9021f47dce13600da787b425f2ee8f02ddf06e44b8274ef0d666"
   },
   {
+   "name": "meta",
+   "hash": "1e163238e142834813886b25a7592c670cb178c532b4554c4d12b92473863d92"
+  },
+  {
+   "name": "meta-layer-kit",
+   "hash": "4184a0823df2693134f4b35f4baa6bc9d29743acfc88d1338d0a7ebbf2141cb2"
+  },
+  {
+   "name": "nemoy-svidetel",
+   "hash": "8ca4ba1fd073529d4c94154c584e4f667048170f149bfc1a27882ae9ba1f4295"
+  },
+  {
    "name": "neutral-browser",
    "hash": "b0de5f29c3fa7c8120dc175e44bfa1376841f0e5bcfeaa60feaa768084365b26"
+  },
+  {
+   "name": "noosetka",
+   "hash": "7f57acda311e82eefd6cc974d6a52f74438a1e675711a7c0f57a46ee1f4cda13"
   },
   {
    "name": "nous",
@@ -201,7 +233,7 @@
   },
   {
    "name": "polymath-atlas-v107",
-   "hash": "5b8f1ef14a195c50b713d0605b07231d015942de8c6be4b674cb70c1033bc3ed"
+   "hash": "9e2c5605dacf55b2fd68acc741b2f01434f7d26cafa7caf7bfc6230c21f55d6d"
   },
   {
    "name": "polymath-core",
