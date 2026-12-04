@@ -1,8 +1,8 @@
 {
  "hologram": 1,
- "root": "a96ba5758f38ce3882d47249a55e45a6d93a2ba3e5b195ce9e6bcedbf144749f",
- "n": 90,
- "storage": 84,
+ "root": "4424683240c0032631bb415a0632b4455672f745281ec8535526132b33f1c2fe",
+ "n": 91,
+ "storage": 85,
  "r": 3,
  "self": {
   "name": "voice-atlas-llm",
@@ -197,7 +197,7 @@
   },
   {
    "name": "mirror-vault",
-   "hash": "1033e89e36da1a5fce7e627f8b6635103fccef9e2f96eb1691be74a4f8f3e19b"
+   "hash": "0db21dd53ea5a74ad1fd34e7b367c1509f60a03f7e37c0150601fd41b407c38c"
   },
   {
    "name": "nemoy-svidetel",
@@ -218,6 +218,10 @@
   {
    "name": "os-forge",
    "hash": "a0f0c7b3ed53edb309ca692c0d9b293a0ef5d6ad185f41cc3d0376d6331c805e"
+  },
+  {
+   "name": "phoenix-engine",
+   "hash": "ae9237653fd67bd86e1b549dcb7c555e031d022d0750bf9db6d281f584746495"
   },
   {
    "name": "polimat-hub",
@@ -376,7 +380,7 @@
   {
    "name": "mirror-vault",
    "desc": "Зеркало-хранилище аккаунта rtynbirf: release-активы = части полного зеркала. Сборка: скачать все активы release mirror-2026-12-01 в одну папку, bash СОБРАТЬ-ЗЕРКАЛО.sh",
-   "lang": "",
+   "lang": "Python",
    "cluster": ""
   },
   {
