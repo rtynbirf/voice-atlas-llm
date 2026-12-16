@@ -70,4 +70,5 @@ jobs:
           git config user.email "inv-witness@users.noreply.github.com"
           git add INV_LEDGER.jsonl
           git commit -m "inv-witness: свидетельство $(date -u '+%F')" || echo "нет изменений"
+          git pull --rebase origin "$(git branch --show-current)"
           git push
