@@ -1,8 +1,8 @@
 {
  "hologram": 1,
- "root": "f1cc592c7727bf2b54ed1be1ca99b1dffe226bba998dff6d6119ed69af44be58",
- "n": 91,
- "storage": 86,
+ "root": "1eee5e987ca6a308e7b724ca36590c1bfbe561016963368ed3dee37a2595f4af",
+ "n": 92,
+ "storage": 87,
  "r": 3,
  "self": {
   "name": "voice-atlas-llm",
@@ -222,6 +222,10 @@
   {
    "name": "phoenix-engine",
    "hash": "ae9237653fd67bd86e1b549dcb7c555e031d022d0750bf9db6d281f584746495"
+  },
+  {
+   "name": "pid-integrity",
+   "hash": "d90cbc6b34cab573e318ae71da2d359d308ffdd08c974f7904b5beda48eb051d"
   },
   {
    "name": "polimat-hub",
