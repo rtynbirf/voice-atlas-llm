@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 ### Added
+- dependabot.yml: подключён Зуб №10 (A-HUSH v2) — еженедельная группированная очередь github-actions · волна хвоста 2026-12-20, второй исполнитель
 ### Changed
 ### Fixed
 
