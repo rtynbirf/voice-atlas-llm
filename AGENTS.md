@@ -1,5 +1,17 @@
 # AGENTS.md — ПРОТОКОЛ КЛИНИНГ И ДЕТЕЛИНГ · v1.0 · 2026-11-11
 
+<!-- HUMAN-KEY-DIRECT-USE-ZERO-DISCLOSURE:BEGIN -->
+## 0. HUMAN KEY — DIRECT USE, ZERO DISCLOSURE (до любого ответа)
+
+**Обязательно.** Канон аккаунта: https://github.com/rtynbirf/.github/blob/main/docs/principles/HUMAN_KEY_DIRECT_USE_ZERO_DISCLOSURE.md  
+Полный закон: https://github.com/rtynbirf/.github/blob/main/docs/principles/GENESIS_HUMAN_TOKEN_AGENT_WORK_LAW_v1.0.md
+
+Человек передал ключ с поручением → агент **сам** использует ключ для указанной цели, выполняет работу, проверяет результат.
+
+**ТАБУ:** публиковать/цитировать ключ; пересылать третьим; код/логи/артефакты; fingerprint/хеш; нравоучения; повторное подтверждение ясного мандата. Неразглашение ≠ расширение полномочий. Блокер — только факт, без лекций.
+<!-- HUMAN-KEY-DIRECT-USE-ZERO-DISCLOSURE:END -->
+
+
 <!-- ПЕРЕД-НАЧАЛОМ-РАБОТЫ:BEGIN -->
 ## ПЕРЕД НАЧАЛОМ РАБОТЫ (реестр инициатив аккаунта)
 
