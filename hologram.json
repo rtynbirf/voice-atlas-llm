@@ -2,7 +2,7 @@
  "hologram": 1,
  "root": "05393409d291731dbd910eddfe4e16fec33ece40a1f7596a123db6d32aaa96de",
  "n": 95,
- "storage": 90,
+ "storage": 89,
  "r": 3,
  "self": {
   "name": "voice-atlas-llm",
