@@ -20,9 +20,11 @@ def read_jsonl(path: Path):
 
 def load_train(train_path: Path):
     rows = read_jsonl(train_path)
-    extra = train_path.with_name("seed_extra.jsonl")
-    if extra.exists() and train_path.name == "seed.jsonl":
-        rows = rows + read_jsonl(extra)
+    if train_path.name == "seed.jsonl":
+        for name in ("seed_extra.jsonl", "seed_extra_a.jsonl", "seed_extra_b.jsonl"):
+            extra = train_path.with_name(name)
+            if extra.exists():
+                rows = rows + read_jsonl(extra)
     return rows
 
 
