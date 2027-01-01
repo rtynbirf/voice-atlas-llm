@@ -59,6 +59,9 @@ def summarize(rows: list[dict]) -> dict:
 
 def load_benchmark(path: Path) -> list[dict]:
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    extra = path.with_name(path.stem + "_extra" + path.suffix)
+    if extra.exists():
+        rows.extend(json.loads(line) for line in extra.read_text(encoding="utf-8").splitlines() if line.strip())
     if not rows:
         raise ValueError(f"empty benchmark: {path}")
     ids = set()
