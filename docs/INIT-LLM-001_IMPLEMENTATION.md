@@ -10,6 +10,7 @@
 | Dataset builder | Implemented | `scripts/build_skills_dataset.py`; writes train/val JSONL and SHA-256 manifest |
 | Split isolation | Implemented | Every `split_group` remains in one partition; manifest records empty overlap |
 | True QLoRA path | Implemented, not run | `training/train_lora.py` supports CUDA 4-bit NF4 + double quantization via bitsandbytes/PEFT; CPU smoke remains ordinary LoRA |
+| Base-vs-adapter comparator | Implemented | `evaluation/compare_skill_reports.py`; rejects mismatched base revision, system prompt, decoding, benchmark IDs or domain labels |
 | Independent model evaluator | Implemented | `evaluation/evaluate_skills.py`; RAG-free, includes all benchmark shards and emits per-domain/per-item results |
 | GGUF export bridge | Implemented, not run | `scripts/export_adapter_gguf.py` merges PEFT, calls llama.cpp converter/quantizer, splits GGUF and writes sizes/SHA-256 manifest |
 | CI coverage | Updated | `.github/workflows/ci.yml` includes corpus, evaluator, QLoRA-config and GGUF-split tests |
@@ -19,7 +20,7 @@
 ```bash
 python scripts/validate_skill_corpus.py
 python scripts/build_skills_dataset.py --seed 42
-pytest tests/test_validate_skill_corpus.py tests/test_skills_eval.py tests/test_skills_qlora_config.py tests/test_export_adapter_gguf.py -v
+pytest tests/test_validate_skill_corpus.py tests/test_skills_eval.py tests/test_skills_qlora_config.py tests/test_export_adapter_gguf.py tests/test_compare_skill_reports.py -v
 
 # Baseline (no adapter)
 python evaluation/evaluate_skills.py \
@@ -34,6 +35,12 @@ python evaluation/evaluate_skills.py \
   --base Qwen/Qwen2.5-0.5B-Instruct \
   --adapter models/skills-qwen2.5-0.5b-v1 \
   --out evaluation/skills_finetuned_report.json
+
+# Strict A/B comparison (fails closed if the experimental conditions differ)
+python evaluation/compare_skill_reports.py \
+  --base-report evaluation/skills_base_report.json \
+  --tuned-report evaluation/skills_finetuned_report.json \
+  --out evaluation/skills_ab_comparison.json
 
 # Export only after reviewing the held-out comparison; requires llama.cpp
 python scripts/export_adapter_gguf.py \
