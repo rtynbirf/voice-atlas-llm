@@ -23,6 +23,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pytest
+      - name: Validate INIT-LLM-001 skill corpus
+        run: |
+          python scripts/validate_skill_corpus.py
+          python scripts/build_skills_dataset.py
+          pytest tests/test_validate_skill_corpus.py -v
       - name: Build dataset
         run: python data/build_dataset.py
       - name: Unit tests
