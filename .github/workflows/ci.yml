@@ -27,7 +27,7 @@ jobs:
         run: |
           python scripts/validate_skill_corpus.py
           python scripts/build_skills_dataset.py
-          pytest tests/test_validate_skill_corpus.py tests/test_skills_eval.py -v
+          pytest tests/test_validate_skill_corpus.py tests/test_skills_eval.py tests/test_skills_qlora_config.py -v
       - name: Build dataset
         run: python data/build_dataset.py
       - name: Unit tests
