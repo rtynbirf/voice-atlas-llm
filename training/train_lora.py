@@ -453,6 +453,9 @@ def main() -> int:
             "transformers": transformers.__version__,
             "peft": peft.__version__,
         })
+        if qlora_enabled:
+            import bitsandbytes
+            versions["bitsandbytes"] = getattr(bitsandbytes, "__version__", "unknown")
     except Exception as e:  # версии не должны ронять отчёт
         versions["error"] = repr(e)
 
@@ -461,12 +464,15 @@ def main() -> int:
         p = ROOT / rel
         if p.exists():
             checksums[rel] = _sha256(p)
-    adapter_file = out_dir / "adapter_model.safetensors"
-    if adapter_file.exists():
-        checksums[f"{out_dir.name}/adapter_model.safetensors"] = _sha256(adapter_file)
+    for artifact_name in ("adapter_model.safetensors", "adapter_config.json", "system_prompt.txt"):
+        artifact_path = out_dir / artifact_name
+        if artifact_path.is_file():
+            checksums[f"{out_dir.name}/{artifact_name}"] = _sha256(artifact_path)
 
     report = {
         "base_model": base_model,
+        "base_model_revision": model_revision,
+        "quantization": cfg.get("qlora", {"enabled": False}),
         "config": cfg,
         "device": device,
         "trainable_params": trainable,
