@@ -200,6 +200,19 @@ def main() -> int:
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from peft import LoraConfig, get_peft_model
 
+    qcfg = cfg.get("qlora", {})
+    qlora_enabled = bool(qcfg.get("enabled", False))
+    if qlora_enabled and device != "cuda":
+        raise RuntimeError("QLoRA requires CUDA; use a non-QLoRA smoke config for CPU pipeline checks")
+    if qlora_enabled:
+        try:
+            from transformers import BitsAndBytesConfig
+            from peft import prepare_model_for_kbit_training
+        except ImportError as exc:
+            raise RuntimeError(
+                "QLoRA dependencies missing: install requirements-ml.txt including bitsandbytes"
+            ) from exc
+
     base_model = cfg["base_model"]
     print(f"[train] tokenizer: {base_model}")
     tokenizer = AutoTokenizer.from_pretrained(base_model, trust_remote_code=True)
@@ -208,13 +221,38 @@ def main() -> int:
 
     print(f"[train] model: {base_model}")
     dtype = torch.bfloat16 if bf16 else torch.float32
-    # CPU-proof режим: грузим веса в bfloat16, чтобы уложиться в малую RAM.
-    if device == "cpu" and cfg.get("load_dtype_cpu", "float32") == "bfloat16":
-        dtype = torch.bfloat16
-        print("[train] CPU: веса в bfloat16 (экономия RAM)")
-    model = AutoModelForCausalLM.from_pretrained(
-        base_model, torch_dtype=dtype, trust_remote_code=True)
-    model.to(device)
+    if qlora_enabled:
+        compute_dtype = torch.bfloat16 if bf16 else torch.float16
+        quant_config = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type=qcfg.get("quant_type", "nf4"),
+            bnb_4bit_use_double_quant=bool(qcfg.get("double_quant", True)),
+            bnb_4bit_compute_dtype=compute_dtype,
+        )
+        model = AutoModelForCausalLM.from_pretrained(
+            base_model,
+            quantization_config=quant_config,
+            device_map={"": torch.cuda.current_device()},
+            trust_remote_code=True,
+        )
+        model = prepare_model_for_kbit_training(
+            model,
+            use_gradient_checkpointing=bool(cfg.get("gradient_checkpointing", False)),
+        )
+        model.config.use_cache = False
+        print(
+            f"[train] QLoRA: 4-bit {qcfg.get('quant_type', 'nf4')} "
+            f"double_quant={bool(qcfg.get('double_quant', True))} "
+            f"compute_dtype={compute_dtype}"
+        )
+    else:
+        # CPU-proof режим и обычный LoRA: веса остаются BF16/FP32.
+        if device == "cpu" and cfg.get("load_dtype_cpu", "float32") == "bfloat16":
+            dtype = torch.bfloat16
+            print("[train] CPU: веса в bfloat16 (экономия RAM)")
+        model = AutoModelForCausalLM.from_pretrained(
+            base_model, torch_dtype=dtype, trust_remote_code=True)
+        model.to(device)
 
     lora_cfg = LoraConfig(
         r=cfg["lora"]["r"],
@@ -232,16 +270,20 @@ def main() -> int:
               "(шум на эмбеддингах, только train)")
     model.train()
     if cfg.get("gradient_checkpointing", False):
-        # Явно use_reentrant=False: при reentrant-варианте чекпоинтинг с
-        # замороженными эмбеддингами (LoRA не трогает embed_tokens) разрывает
-        # градиентный поток — лосс не падает. False-вариант градиенты сохраняет.
-        try:
-            model.gradient_checkpointing_enable(
-                gradient_checkpointing_kwargs={"use_reentrant": False})
-            print("[train] gradient checkpointing: use_reentrant=False")
-        except TypeError:
-            model.enable_gradient_checkpointing()
-            print("[train] gradient checkpointing: legacy API")
+        if qlora_enabled:
+            # prepare_model_for_kbit_training уже включил checkpointing и input grads.
+            print("[train] gradient checkpointing: enabled by PEFT k-bit preparation")
+        else:
+            # Явно use_reentrant=False: при reentrant-варианте чекпоинтинг с
+            # замороженными эмбеддингами (LoRA не трогает embed_tokens) разрывает
+            # градиентный поток — лосс не падает. False-вариант градиенты сохраняет.
+            try:
+                model.gradient_checkpointing_enable(
+                    gradient_checkpointing_kwargs={"use_reentrant": False})
+                print("[train] gradient checkpointing: use_reentrant=False")
+            except TypeError:
+                model.enable_gradient_checkpointing()
+                print("[train] gradient checkpointing: legacy API")
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())
     print(f"[train] LoRA trainable {trainable/1e6:.2f}M / total {total/1e6:.2f}M "
