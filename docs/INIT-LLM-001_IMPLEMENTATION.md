@@ -23,7 +23,7 @@ pytest tests/test_validate_skill_corpus.py tests/test_skills_eval.py tests/test_
 
 # Baseline (no adapter)
 python evaluation/evaluate_skills.py \
-  --base models/_base/Qwen2.5-0.5B-Instruct \
+  --base Qwen/Qwen2.5-0.5B-Instruct \
   --out evaluation/skills_base_report.json
 
 # Fine-tune (CUDA + bitsandbytes required)
@@ -31,13 +31,13 @@ python training/train_lora.py --config training/configs/skills-v1-qlora.yaml
 
 # Fine-tuned evaluation; same base and benchmark as baseline
 python evaluation/evaluate_skills.py \
-  --base models/_base/Qwen2.5-0.5B-Instruct \
+  --base Qwen/Qwen2.5-0.5B-Instruct \
   --adapter models/skills-qwen2.5-0.5b-v1 \
   --out evaluation/skills_finetuned_report.json
 
 # Export only after reviewing the held-out comparison; requires llama.cpp
 python scripts/export_adapter_gguf.py \
-  --base-model models/_base/Qwen2.5-0.5B-Instruct \
+  --base-model Qwen/Qwen2.5-0.5B-Instruct \
   --adapter models/skills-qwen2.5-0.5b-v1 \
   --llama-cpp-dir /path/to/llama.cpp \
   --quantize-bin /path/to/llama-quantize \
