@@ -4,16 +4,16 @@
 
 | Component | State | Evidence |
 |---|---|---|
-| Multi-domain seed corpus | Present | 30 authored examples across 9 domains and multiple JSONL shards |
-| Independent benchmark | Present | 24 held-out tasks across the main and extra benchmark shards |
+| Multi-domain seed corpus | Present | 36 authored examples across 9 domains and multiple JSONL shards |
+| Independent benchmark | Present | 28 held-out tasks across the main and extra benchmark shards |
 | Corpus validator | Implemented | `scripts/validate_skill_corpus.py`; checks schema, duplicate prompts, source-license metadata and exact prompt leakage |
 | Dataset builder | Implemented | `scripts/build_skills_dataset.py`; writes train/val JSONL and SHA-256 manifest |
 | Split isolation | Implemented | Every `split_group` remains in one partition; manifest records empty overlap |
 | True QLoRA path | Implemented, not run | `training/train_lora.py` supports CUDA 4-bit NF4 + double quantization via bitsandbytes/PEFT; CPU smoke remains ordinary LoRA |
-| Base-vs-adapter comparator | Implemented | `evaluation/compare_skill_reports.py`; rejects mismatched base revision, system prompt, decoding, benchmark IDs or domain labels |
+| Base-vs-adapter comparator | Implemented | `evaluation/compare_skill_reports.py`; rejects mismatched base revision, system prompt, decoding, benchmark IDs, benchmark content hash or domain labels |
 | Independent model evaluator | Implemented | `evaluation/evaluate_skills.py`; RAG-free, includes all benchmark shards and emits per-domain/per-item results |
 | GGUF export bridge | Implemented, not run | `scripts/export_adapter_gguf.py` merges PEFT, calls llama.cpp converter/quantizer, splits GGUF and writes sizes/SHA-256 manifest |
-| CI coverage | Updated but disabled | `.github/workflows/ci.yml` includes corpus, evaluator, QLoRA-config, A/B and GGUF-split tests; GitHub reports workflow state `disabled_manually` |
+| CI coverage | Dedicated validation active; general CI disabled | `.github/workflows/init-llm-validation.yml` runs corpus, split-builder and regression gates; `.github/workflows/ci.yml` remains `disabled_manually` |
 
 ## Reproduction commands
 
@@ -65,9 +65,9 @@ The checked-in tiny-gpt2 smoke evidence is historical: it records a 30-example c
 
 The evaluator reports lexical rubric-term coverage. It is deterministic and inspectable, but it is **not** a semantic quality score or human judgement. Review saved generations and per-domain breakdowns. Baseline and adapter runs must use the same base-model revision, benchmark IDs, system prompt and decoding parameters.
 
-## Existing smoke evidence and split change
+## Historical smoke evidence and current snapshot
 
-The repository contains a recorded CPU smoke run using `sshleifer/tiny-gpt2` (64 trainable parameters), 21 train / 9 validation examples, final validation loss 10.8249 and 2.8 seconds. This proves only that the old smoke path executed. It used the previous row-level split; the current builder keeps `split_group` intact and deterministically produces a 24/6 partition. Re-run the smoke after regenerating the split before treating that old log as evidence for the current dataset.
+The checked-in tiny-gpt2 smoke evidence records a historical 30-example corpus snapshot (24 train / 6 validation) and a 12-item benchmark subset. A separate older log records 21/9 under a previous row-level split. Neither artifact proves training on the current 36-example corpus or evaluation on all 28 current held-out tasks. The current group-safe builder must be run again, and its generated manifest and data hashes must be attached to any new training report. The tiny-gpt2 Base-vs-adapter artifact has zero lexical coverage on both sides; it is pipeline-only evidence, not a capability result.
 
 ## Not yet demonstrated
 
