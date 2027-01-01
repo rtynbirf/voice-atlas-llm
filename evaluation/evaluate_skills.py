@@ -58,6 +58,21 @@ def summarize(rows: list[dict]) -> dict:
     }
 
 
+def benchmark_sha256(path: Path) -> str:
+    """Hash the exact frozen benchmark bytes, including its optional extra shard."""
+    digest = hashlib.sha256()
+    paths = [path]
+    extra = path.with_name(path.stem + "_extra" + path.suffix)
+    if extra.exists():
+        paths.append(extra)
+    for item in paths:
+        digest.update(item.name.encode("utf-8"))
+        digest.update(b"\\0")
+        digest.update(item.read_bytes())
+        digest.update(b"\\0")
+    return digest.hexdigest()
+
+
 def load_benchmark(path: Path) -> list[dict]:
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     extra = path.with_name(path.stem + "_extra" + path.suffix)
@@ -165,6 +180,7 @@ def main() -> int:
         "adapter": args.adapter,
         "benchmark": args.benchmark,
         "benchmark_ids": [r["id"] for r in rows],
+        "benchmark_sha256": benchmark_sha256(ROOT / args.benchmark),
         "decoding": {"do_sample": False, "max_new_tokens": args.max_new_tokens},
         "metric_note": "Lexical rubric-term coverage is a proxy, not a semantic or human quality score.",
         "aggregate": summarize(results),
