@@ -10,7 +10,7 @@ from pathlib import Path
 def load(path: Path) -> dict:
     report = json.loads(path.read_text(encoding="utf-8"))
     required = ("protocol", "base_model", "base_revision", "system_prompt_sha256",
-                "benchmark_ids", "decoding", "aggregate", "results")
+                "benchmark_ids", "benchmark_sha256", "decoding", "aggregate", "results")
     missing = [key for key in required if key not in report]
     if missing:
         raise ValueError(f"{path}: missing report fields: {missing}")
@@ -19,7 +19,7 @@ def load(path: Path) -> dict:
 
 def compare(base: dict, tuned: dict) -> dict:
     for key in ("protocol", "base_model", "base_revision", "system_prompt_sha256",
-                "benchmark_ids", "decoding"):
+                "benchmark_ids", "benchmark_sha256", "decoding"):
         if base[key] != tuned[key]:
             raise ValueError(f"reports are not comparable: {key} differs")
     if base.get("adapter") not in (None, ""):
