@@ -65,7 +65,7 @@ def main() -> int:
     ap.add_argument("--prefix", default="singulyar-skills-v1-q4_k_m")
     ap.add_argument("--model-label", default="SINGULYAR skills QLoRA v1")
     ap.add_argument("--quantization", default="Q4_K_M")
-    ap.add_argument("--part-bytes", type=int, default=81900005)
+    ap.add_argument("--part-bytes", type=int, default=81900007)
     ap.add_argument("--n-ctx", type=int, default=2048)
     ap.add_argument("--base-model-revision", default=None)
     ap.add_argument("--dataset-manifest", default="data/skills_v1/dataset_stats.json")
