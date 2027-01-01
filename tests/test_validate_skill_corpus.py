@@ -1,0 +1,35 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_validate_skill_corpus_passes_on_seed():
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/validate_skill_corpus.py")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr or proc.stdout
+    payload = json.loads(proc.stdout)
+    assert payload["status"] == "PASS"
+    assert payload["train_examples"] >= 12
+    assert payload["benchmark_examples"] >= 20
+    assert len(payload["domains"]) >= 9
+
+
+def test_build_skills_dataset_writes_split_and_hash():
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/build_skills_dataset.py"), "--seed", "42"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr + proc.stdout
+    stats = json.loads((ROOT / "data/skills_v1/dataset_stats.json").read_text(encoding="utf-8"))
+    assert stats["train_examples"] + stats["val_examples"] >= 12
+    assert len(stats["source_sha256"]) == 64
+    assert (ROOT / "data/skills_v1/train.jsonl").exists()

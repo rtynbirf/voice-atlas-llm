@@ -1,27 +1,33 @@
-# INIT-LLM-001 — универсальная дистилляция навыков
+# INIT-LLM-001 implementation status
 
-## Реализованный первый инкремент
+## Evidence-backed progress
 
-- `data/skills_v1/seed.jsonl`: начальный набор демонстраций по рассуждению, эпистемической честности, программированию, инженерии ПО, ML, анализу данных, исследованию и использованию инструментов.
-- `evaluation/skills_benchmark_v1.jsonl`: независимый held-out набор из 20 задач. Не добавлять его в обучение.
-- `scripts/validate_skill_corpus.py`: fail-closed проверка схемы, дубликатов, метаданных происхождения и точного пересечения train/benchmark.
+| Item | Status | Evidence |
+|------|--------|----------|
+| Train corpus `data/skills_v1/seed.jsonl` | Expanded | 30 examples, 9 domains |
+| Held-out benchmark | Expanded | 24 tasks, `split=held_out` |
+| Validator `scripts/validate_skill_corpus.py` | **Executed** | `status: PASS` locally + pytest |
+| Dataset bridge | Added | `scripts/build_skills_dataset.py` → train/val + sha256 |
+| CI gate | Added | `.github/workflows/ci.yml` skill corpus step |
+| Unit tests | Added | `tests/test_validate_skill_corpus.py` (2 passed) |
+| Smoke train config | Added | `training/configs/skills-v1-smoke.yaml` (wiring only) |
+| QLoRA run / new weights | **Not done** | No GPU in this environment |
+| Base vs fine-tuned benchmark | **Not done** | Requires trained adapters |
+| SINGULYAR API integration | **Not done** | Blocked on evaluated weights |
 
-## Ограничения
+## What this is not
 
-Этот seed — инженерный стартовый набор, а не «все навыки ChatGPT» и не доказательство переноса параметрических знаний. Он не содержит закрытых весов, скрытых инструкций или скрытых chain-of-thought. Примеры построены как проверяемые демонстрации поведения и синтетические задачи.
+- Not a claim that the base model gained skills.
+- Not a completed QLoRA training run.
+- Not an API deployment.
 
-## Следующий этап
+## Next evidence gates (in order)
 
-1. Выполнить валидатор и существующий test suite.
-2. Расширить корпус до сбалансированного набора по доменам; каждую запись снабжать provenance, лицензией/основанием использования и group id.
-3. Разбить train/validation по группам задач и источникам; held-out benchmark хранить отдельно.
-4. Расширить `training/train_lora.py` конфигурацией смешанного корпуса, не меняя голосовой набор как специализированный домен.
-5. Запустить base-vs-adapter сравнение на одном benchmark и сохранить отчёт, commit SHA, модельные ревизии, параметры, seed и checksum адаптера.
-6. Подключать адаптер к SINGULYAR только после прохождения доменных quality gates.
+1. Run `training/train_lora.py` with `skills-v1-smoke.yaml` on a machine with the stack installed (CPU smoke) or a real QLoRA config on GPU.
+2. Save adapters + data hash from `data/skills_v1/dataset_stats.json`.
+3. Score `evaluation/skills_benchmark_v1.jsonl` on base and adapter; publish a comparison table.
+4. Only then wire the winning artifact into SINGULYAR API.
 
-## Что пока НЕ выполнено
+## Honest progress estimate
 
-- Валидация на реальной среде CI и запуск pytest.
-- Полный SFT/QLoRA прогон и создание весов адаптера.
-- Base-vs-finetuned benchmark с генерацией модели.
-- Runtime/API интеграция в SINGULYAR.
+Preparatory data/validation/CI path advanced; training→weights→benchmark→API chain still open. Overall project remains a **minority fraction** of full INIT-LLM-001 until weights and held-out gains exist.
