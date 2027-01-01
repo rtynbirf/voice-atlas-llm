@@ -144,7 +144,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--base", required=True, help="exact base model ID or local path")
     ap.add_argument("--adapter", default=None, help="PEFT adapter path; omit for base baseline")
-    ap.add_argument("--revision", default=None, help="immutable base-model revision")
+    ap.add_argument("--revision", required=True, help="immutable base-model revision (required for A/B comparability)")
     ap.add_argument("--benchmark", default="evaluation/skills_benchmark_v1.jsonl")
     ap.add_argument("--system", default=None)
     ap.add_argument("--max-new-tokens", type=int, default=256)
