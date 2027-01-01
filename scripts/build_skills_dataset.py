@@ -53,18 +53,32 @@ def main() -> None:
     if not rows:
         raise SystemExit(f"empty corpus: {src}")
 
-    by_domain: dict[str, list[dict]] = defaultdict(list)
-    for r in rows:
-        by_domain[str(r.get("meta", {}).get("domain", "unk"))].append(r)
+    # Keep every split_group wholly in one partition. A large authored shard may
+    # exceed the validation target; it stays in train rather than leaking related
+    # examples across train/validation. The official held-out benchmark is separate.
+    by_group: dict[str, list[dict]] = defaultdict(list)
+    for index, row in enumerate(rows):
+        group = str(row.get("meta", {}).get("split_group") or f"ungrouped-{index}")
+        by_group[group].append(row)
 
     rng = random.Random(args.seed)
+    groups = list(by_group.items())
+    rng.shuffle(groups)
+    target_val = max(1, int(round(len(rows) * args.val_frac)))
     train, val = [], []
-    for domain, items in sorted(by_domain.items()):
-        items = list(items)
-        rng.shuffle(items)
-        n_val = max(1, int(round(len(items) * args.val_frac))) if len(items) > 1 else 0
-        val.extend(items[:n_val])
-        train.extend(items[n_val:])
+    val_groups = []
+    for group, items in groups:
+        if len(val) + len(items) <= target_val and len(val_groups) < len(groups) - 1:
+            val.extend(items)
+            val_groups.append(group)
+        else:
+            train.extend(items)
+    if not val:
+        raise SystemExit("group-safe split produced empty validation set; adjust --val-frac or split_group metadata")
+    train_group_ids = {str(r.get("meta", {}).get("split_group") or "") for r in train}
+    val_group_ids = {str(r.get("meta", {}).get("split_group") or "") for r in val}
+    if train_group_ids & val_group_ids:
+        raise SystemExit(f"split_group leakage: {sorted(train_group_ids & val_group_ids)}")
 
     def write(path: Path, data: list[dict]) -> None:
         path.write_text(
@@ -90,7 +104,10 @@ def main() -> None:
         "val_frac": args.val_frac,
         "train_examples": len(train),
         "val_examples": len(val),
-        "domains": sorted(by_domain),
+        "domains": sorted({str(r.get("meta", {}).get("domain", "unk")) for r in rows}),
+        "train_split_groups": sorted(train_group_ids),
+        "val_split_groups": sorted(val_group_ids),
+        "split_group_overlap": sorted(train_group_ids & val_group_ids),
         "note": "Official capability benchmark remains evaluation/skills_benchmark_v1.jsonl (held-out).",
     }
     (out_dir / "dataset_stats.json").write_text(
