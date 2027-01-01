@@ -32,6 +32,6 @@ def test_summary_reports_each_domain():
 
 def test_official_benchmark_is_held_out_and_unique():
     rows = MODULE.load_benchmark(ROOT / "evaluation/skills_benchmark_v1.jsonl")
-    assert len(rows) >= 20
+    assert len(rows) >= 24
     assert len({row["id"] for row in rows}) == len(rows)
     assert all(row["split"] == "held_out" for row in rows)
