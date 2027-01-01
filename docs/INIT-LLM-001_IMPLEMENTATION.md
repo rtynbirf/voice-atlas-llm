@@ -12,6 +12,7 @@
 | True QLoRA path | Implemented, not run | `training/train_lora.py` now supports CUDA 4-bit NF4 + double quantization via bitsandbytes/PEFT; the dedicated config enables it; CPU smoke remains ordinary LoRA |
 | Independent model evaluator | Implemented | `evaluation/evaluate_skills.py`; evaluates base or PEFT adapter without RAG, includes all benchmark shards, emits per-domain and per-item results |
 | Evaluator tests | Added | `tests/test_skills_eval.py`; lexical metric and per-domain aggregation |
+| GGUF export bridge | Implemented, not run | `scripts/export_adapter_gguf.py` merges PEFT, calls llama.cpp converter/quantizer, splits GGUF, emits sizes and SHA-256 manifest |
 | CI coverage | Updated | `.github/workflows/ci.yml` runs corpus and evaluator tests |
 
 ## Reproduction commands
