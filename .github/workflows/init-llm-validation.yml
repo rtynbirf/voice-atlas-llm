@@ -47,4 +47,5 @@ jobs:
           tests/test_skills_eval.py
           tests/test_skills_qlora_config.py
           tests/test_export_adapter_gguf.py
-          tests/test_compare_skill_reports.py
+          tests/test_compare_skill_reports.py\
+          tests/test_dataset.py
