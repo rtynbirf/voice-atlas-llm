@@ -32,6 +32,8 @@ def compare(base: dict, tuned: dict) -> dict:
     expected = set(base["benchmark_ids"])
     if set(base_rows) != expected or set(tuned_rows) != expected:
         raise ValueError("per-item results do not exactly match the frozen benchmark IDs")
+    if any(base_rows[item]["domain"] != tuned_rows[item]["domain"] for item in expected):
+        raise ValueError("per-item domain labels differ between reports")
 
     domains = sorted({row["domain"] for row in base["results"]})
     per_domain = {}
