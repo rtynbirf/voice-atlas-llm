@@ -34,6 +34,10 @@ python evaluation/evaluate_skills.py \
   --out evaluation/skills_finetuned_report.json
 ```
 
+## Benchmark independence review
+
+A manual cross-corpus review identified four prompts that too closely mirrored training examples (arithmetic totals, benchmark freezing, correlation/causation, and license checks). Those four held-out prompts were replaced with distinct transfer tasks (Bayesian base rates, seed variance, Simpson's paradox, and structured missingness). This reduces obvious task-level overlap but does not prove semantic independence. The validator still checks exact normalized prompt equality only; semantic independence remains a reviewed risk, not an automated guarantee. Benchmark changes require a fresh frozen benchmark hash before any baseline/adapter comparison.
+
 ## Metric interpretation
 
 The evaluator reports lexical rubric-term coverage. It is a transparent, deterministic proxy and **not** a semantic quality score or human judgement. Review the saved generations and per-domain breakdown; do not claim a capability gain from this metric alone. Baseline and adapter runs must use the same base-model revision, benchmark IDs, system prompt and decoding parameters.
