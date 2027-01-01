@@ -8,6 +8,7 @@ with identical benchmark, decoding parameters and model revision.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -154,6 +155,7 @@ def main() -> int:
         "protocol": "skills-benchmark-v1-rag-free-greedy",
         "base_model": args.base,
         "base_revision": args.revision,
+        "system_prompt_sha256": hashlib.sha256(system.encode("utf-8")).hexdigest(),
         "adapter": args.adapter,
         "benchmark": args.benchmark,
         "benchmark_ids": [r["id"] for r in rows],
