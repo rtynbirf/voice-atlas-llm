@@ -8,8 +8,8 @@
   ],
   "seed": 42,
   "val_frac": 0.2,
-  "train_examples": 21,
-  "val_examples": 9,
+  "train_examples": 24,
+  "val_examples": 6,
   "domains": [
     "data-analysis",
     "epistemics",
@@ -21,5 +21,23 @@
     "software-engineering",
     "tool-use"
   ],
-  "note": "Official capability benchmark remains evaluation/skills_benchmark_v1.jsonl (held-out)."
+  "train_split_groups": [
+    "code-01",
+    "evidence-01",
+    "math-01",
+    "philosophy-01",
+    "skills-v1-seed",
+    "tools-01",
+    "uncertainty-01"
+  ],
+  "val_split_groups": [
+    "api-01",
+    "data-01",
+    "ml-01",
+    "ml-02",
+    "philosophy-02",
+    "research-01"
+  ],
+  "split_group_overlap": [],
+  "note": "Group-safe snapshot. The official capability benchmark remains evaluation/skills_benchmark_v1.jsonl plus its _extra shard."
 }
