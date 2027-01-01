@@ -9,6 +9,10 @@ bf16: true
 gradient_checkpointing: true
 seed: 42
 load_dtype_cpu: bfloat16
+qlora:
+  enabled: true
+  quant_type: nf4
+  double_quant: true
 lora:
   r: 16
   alpha: 32
