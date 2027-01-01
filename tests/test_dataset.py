@@ -63,3 +63,38 @@ def test_dataset_files_if_present_are_valid_jsonl():
                 obj = json.loads(line)
                 assert obj["instruction"] not in seen, "дубликат между train и val"
                 seen.add(obj["instruction"])
+
+
+
+def test_skill_seed_has_required_provenance_and_groups():
+    from data.build_dataset import load_skill_seed, group_key
+
+    rows = load_skill_seed()
+    assert len(rows) == 12
+    assert len({group_key(row) for row in rows}) == len(rows)
+    assert all(row["meta"]["dataset_family"] == "skills_v1" for row in rows)
+    assert all(row["meta"]["source"] and row["meta"]["domain"] for row in rows)
+
+
+def test_skill_groups_do_not_cross_group_split():
+    from data.build_dataset import load_skill_seed, split_by_group
+
+    rows = load_skill_seed()
+    train, val, _ = split_by_group(rows, 0.34, __import__("random").Random(42))
+    train_groups = {row["meta"]["split_group"] for row in train}
+    val_groups = {row["meta"]["split_group"] for row in val}
+    assert train_groups.isdisjoint(val_groups)
+    assert len(train) + len(val) == len(rows)
+
+
+def test_held_out_skill_benchmark_is_not_in_seed():
+    benchmark = ROOT / "evaluation" / "skills_benchmark_v1.jsonl"
+    train_prompts = set()
+    for row in (ROOT / "data" / "skills_v1" / "seed.jsonl").read_text(
+            encoding="utf-8").splitlines():
+        if row.strip():
+            train_prompts.add(json.loads(row)["instruction"].strip().lower())
+    for line in benchmark.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            prompt = json.loads(line)["prompt"].strip().lower()
+            assert prompt not in train_prompts
