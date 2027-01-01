@@ -2,7 +2,7 @@
  "hologram": 1,
  "root": "05393409d291731dbd910eddfe4e16fec33ece40a1f7596a123db6d32aaa96de",
  "n": 95,
- "storage": 89,
+ "storage": 61,
  "r": 3,
  "self": {
   "name": "voice-atlas-llm",
@@ -400,9 +400,21 @@
    "cluster": ""
   },
   {
+   "name": "protochelovek",
+   "desc": "Проточеловек — корпус, синтез, аудит",
+   "lang": "Python",
+   "cluster": ""
+  },
+  {
    "name": "uace",
    "desc": "КНИГА UACE",
    "lang": "JavaScript",
+   "cluster": ""
+  },
+  {
+   "name": "witness-protocol",
+   "desc": "ПРОТОКОЛ СВИДЕТЕЛЬСТВА: claim → evidence {run_id, sha, http, sha256, такт} — открытый стандарт машинной приёмки роя. Спека v0.1 (witness/1) + JSON Schema + stdlib-верификатор. Честный красный лучше зе",
+   "lang": "Python",
    "cluster": ""
   }
  ]
