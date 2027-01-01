@@ -38,6 +38,10 @@ python evaluation/evaluate_skills.py \
 
 The evaluator reports lexical rubric-term coverage. It is a transparent, deterministic proxy and **not** a semantic quality score or human judgement. Review the saved generations and per-domain breakdown; do not claim a capability gain from this metric alone. Baseline and adapter runs must use the same base-model revision, benchmark IDs, system prompt and decoding parameters.
 
+## Existing smoke evidence and split change
+
+The repository contains a recorded CPU smoke run using `sshleifer/tiny-gpt2` (64 trainable parameters), 21 train / 9 validation examples, final validation loss 10.8249 and 2.8 seconds. This proves only that the old smoke path executed. It used the previous row-level split; the current builder now keeps `split_group` intact and produces a new 24/6 partition. Re-run the smoke after regenerating the split before treating that log as evidence for the current dataset.
+
 ## Not yet demonstrated
 
 - The new multi-domain QLoRA run has not been executed; no new adapter weights are claimed.
