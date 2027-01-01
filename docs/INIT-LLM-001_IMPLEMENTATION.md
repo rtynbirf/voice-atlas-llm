@@ -55,6 +55,12 @@ python scripts/export_adapter_gguf.py \
 
 The export command creates local GGUF parts and `manifest.json`; it does not upload release assets. The `base-url` must be checked from a real browser origin for CORS before SINGULYAR is switched to the new model.
 
+## Updated corpus and benchmark independence audit
+
+The current PR #37 snapshot contains **36 seed examples across 19 split groups** and **28 held-out benchmark tasks** (including the extra benchmark shard). A cross-corpus lexical Jaccard review found one additional near-duplicate that the earlier four-item review had missed: SB1-007 repeated the training task about distinguishing RAG from fine-tuning. SB1-007 has now been replaced with an ablation-design task. The validator now rejects train/benchmark prompt pairs with at least three shared tokens and Jaccard similarity >= 0.25. This is a lexical near-duplicate gate, not a semantic-equivalence detector; human review remains necessary.
+
+The checked-in tiny-gpt2 smoke evidence is historical: it records a 30-example corpus snapshot (24 train / 6 validation) and a 12-item benchmark subset. It does **not** attest to the current 36-example / 28-task snapshot. The tiny-gpt2 Base-vs-adapter report has zero coverage on both sides and is pipeline evidence only, not a capability result.
+
 ## Metric interpretation
 
 The evaluator reports lexical rubric-term coverage. It is deterministic and inspectable, but it is **not** a semantic quality score or human judgement. Review saved generations and per-domain breakdowns. Baseline and adapter runs must use the same base-model revision, benchmark IDs, system prompt and decoding parameters.
