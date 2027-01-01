@@ -1,9 +1,17 @@
+import importlib.util
 import json
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+SPEC = importlib.util.spec_from_file_location(
+    "evaluate_skills", ROOT / "evaluation/evaluate_skills.py"
+)
+EVALUATOR = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(EVALUATOR)
+MODULE_HASH = EVALUATOR.benchmark_sha256
 
 
 def test_validate_skill_corpus_passes_on_seed():
