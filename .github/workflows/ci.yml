@@ -23,13 +23,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pytest
-      - name: Validate INIT-LLM-001 skill corpus
-        run: |
-          python scripts/validate_skill_corpus.py
-          python scripts/build_skills_dataset.py
-          pytest tests/test_validate_skill_corpus.py tests/test_skills_eval.py -v
+      - name: Validate skill corpus and held-out benchmark
+        run: python scripts/validate_skill_corpus.py
       - name: Build dataset
         run: python data/build_dataset.py
+      - name: Build dataset with skill seed (held-out benchmark excluded)
+        run: python data/build_dataset.py --include-skills --out-dir data/dataset_skills
       - name: Unit tests
         run: pytest tests/ -v
       - name: "П56 — реестр голосов: детерминизм + линт + негативный selftest"
