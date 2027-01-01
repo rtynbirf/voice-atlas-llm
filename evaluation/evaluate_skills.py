@@ -75,7 +75,20 @@ def load_benchmark(path: Path) -> list[dict]:
     return rows
 
 
-def generate(args, rows: list[dict]) -> list[dict]:
+def resolve_system(args) -> str:
+    if args.system is not None:
+        return args.system
+    if args.adapter:
+        saved_system = Path(args.adapter) / "system_prompt.txt"
+        if saved_system.exists():
+            return saved_system.read_text(encoding="utf-8")
+    default_system = ROOT / "data/curated/system_prompt.txt"
+    if default_system.exists():
+        return default_system.read_text(encoding="utf-8")
+    return "Отвечай точно, отделяй факты от предположений и явно обозначай неопределённость."
+
+
+def generate(args, rows: list[dict], system: str) -> list[dict]:
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from peft import PeftModel
@@ -92,14 +105,6 @@ def generate(args, rows: list[dict]) -> list[dict]:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model.to(device)
     model.eval()
-    system = args.system
-    if system is None and args.adapter:
-        saved_system = Path(args.adapter) / "system_prompt.txt"
-        if saved_system.exists():
-            system = saved_system.read_text(encoding="utf-8")
-    if system is None:
-        default_system = ROOT / "data/curated/system_prompt.txt"
-        system = default_system.read_text(encoding="utf-8") if default_system.exists() else "Отвечай точно, отделяй факты от предположений и явно обозначай неопределённость."
     results = []
     for index, row in enumerate(rows, 1):
         messages = [
@@ -149,8 +154,9 @@ def main() -> int:
     rows = load_benchmark(ROOT / args.benchmark)
     if args.max_samples is not None:
         rows = rows[: args.max_samples]
+    system = resolve_system(args)
     started = time.time()
-    results = generate(args, rows)
+    results = generate(args, rows, system)
     report = {
         "protocol": "skills-benchmark-v1-rag-free-greedy",
         "base_model": args.base,
