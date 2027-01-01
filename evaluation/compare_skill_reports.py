@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Compare base and fine-tuned skill benchmark reports under identical conditions."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+
+def load(path: Path) -> dict:
+    report = json.loads(path.read_text(encoding="utf-8"))
+    required = ("protocol", "base_model", "base_revision", "system_prompt_sha256",
+                "benchmark_ids", "decoding", "aggregate", "results")
+    missing = [key for key in required if key not in report]
+    if missing:
+        raise ValueError(f"{path}: missing report fields: {missing}")
+    return report
+
+
+def compare(base: dict, tuned: dict) -> dict:
+    for key in ("protocol", "base_model", "base_revision", "system_prompt_sha256",
+                "benchmark_ids", "decoding"):
+        if base[key] != tuned[key]:
+            raise ValueError(f"reports are not comparable: {key} differs")
+    if base.get("adapter") not in (None, ""):
+        raise ValueError("first report must be the base-model baseline (adapter is empty)")
+    if not tuned.get("adapter"):
+        raise ValueError("second report must identify the fine-tuned adapter")
+
+    base_rows = {row["id"]: row for row in base["results"]}
+    tuned_rows = {row["id"]: row for row in tuned["results"]}
+    expected = set(base["benchmark_ids"])
+    if set(base_rows) != expected or set(tuned_rows) != expected:
+        raise ValueError("per-item results do not exactly match the frozen benchmark IDs")
+
+    domains = sorted({row["domain"] for row in base["results"]})
+    per_domain = {}
+    for domain in domains:
+        b = [row["rubric_term_coverage"] for row in base["results"] if row["domain"] == domain]
+        t = [row["rubric_term_coverage"] for row in tuned["results"] if row["domain"] == domain]
+        if len(b) != len(t):
+            raise ValueError(f"domain item count differs: {domain}")
+        bm, tm = sum(b) / len(b), sum(t) / len(t)
+        per_domain[domain] = {
+            "n": len(b),
+            "base": bm,
+            "fine_tuned": tm,
+            "delta": tm - bm,
+        }
+
+    bmean = base["aggregate"]["mean_rubric_term_coverage"]
+    tmean = tuned["aggregate"]["mean_rubric_term_coverage"]
+    return {
+        "protocol": base["protocol"],
+        "base_model": base["base_model"],
+        "base_revision": base["base_revision"],
+        "benchmark_ids": base["benchmark_ids"],
+        "system_prompt_sha256": base["system_prompt_sha256"],
+        "decoding": base["decoding"],
+        "metric_note": "Delta is lexical rubric-term coverage only; not a semantic or human quality judgement.",
+        "base": bmean,
+        "fine_tuned": tmean,
+        "delta": tmean - bmean,
+        "per_domain": per_domain,
+    }
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--base-report", required=True)
+    ap.add_argument("--tuned-report", required=True)
+    ap.add_argument("--out", required=True)
+    args = ap.parse_args()
+    result = compare(load(Path(args.base_report)), load(Path(args.tuned_report)))
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"base": result["base"], "fine_tuned": result["fine_tuned"],
+                      "delta": result["delta"], "per_domain": result["per_domain"]},
+                     ensure_ascii=False, indent=2))
+    print(f"[compare] report={out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
