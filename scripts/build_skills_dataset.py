@@ -2,8 +2,7 @@
 """Convert skills_v1 seed corpus into LoRA train/val JSONL (instruction-tuning shape).
 
 Does NOT run training. Writes data/skills_v1/train.jsonl and val.jsonl with a
-hash manifest for reproducibility. Val is a small stratified holdout from the
-seed itself; the separate evaluation/skills_benchmark_v1.jsonl remains the
+hash manifest for reproducibility. Val is a group-safe holdout from the seed itself; split_group values never cross partitions. the separate evaluation/skills_benchmark_v1.jsonl remains the
 official capability benchmark and must not be mixed into training.
 """
 from __future__ import annotations
