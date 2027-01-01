@@ -55,6 +55,10 @@ python scripts/export_adapter_gguf.py \
 
 The export command creates local GGUF parts and `manifest.json`; it does not upload release assets. The `base-url` must be checked from a real browser origin for CORS before SINGULYAR is switched to the new model.
 
+## Benchmark independence review
+
+A manual cross-corpus review identified four prompts that too closely mirrored training examples (arithmetic totals, benchmark freezing, correlation/causation, and license checks). Those four held-out prompts were replaced with distinct transfer tasks (Bayesian base rates, seed variance, Simpson's paradox, and structured missingness). This reduces obvious task-level overlap but does not prove semantic independence. The validator still checks exact normalized prompt equality only; semantic independence remains a reviewed risk, not an automated guarantee. Benchmark changes require a fresh frozen benchmark hash before any baseline/adapter comparison.
+
 ## Metric interpretation
 
 The evaluator reports lexical rubric-term coverage. It is deterministic and inspectable, but it is **not** a semantic quality score or human judgement. Review saved generations and per-domain breakdowns. Baseline and adapter runs must use the same base-model revision, benchmark IDs, system prompt and decoding parameters.
