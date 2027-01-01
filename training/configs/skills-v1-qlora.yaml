@@ -1,5 +1,5 @@
-# Multi-domain INIT-LLM-001 run. Requires the existing local Qwen base checkpoint.
-# The benchmark is intentionally not referenced by the training config.
+# True multi-domain INIT-LLM-001 QLoRA (NF4). Requires CUDA + local/remote instruct base.
+# Benchmark is intentionally not referenced by the training config.
 base_model: models/_base/Qwen2.5-0.5B-Instruct
 output_dir: models/skills-qwen2.5-0.5b-v1
 system_prompt_file: data/curated/system_prompt.txt

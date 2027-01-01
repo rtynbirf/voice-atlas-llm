@@ -1,0 +1,28 @@
+# CPU LoRA smoke on a small instruct model with chat_template.
+# Proves multi-domain train→eval loop beyond tiny-gpt2. Not a production skill claim.
+base_model: HuggingFaceTB/SmolLM2-135M-Instruct
+output_dir: models/skills-smollm135-cpu
+system_prompt_file: data/curated/system_prompt.txt
+max_len: 512
+allow_gpu: true
+bf16: true
+gradient_checkpointing: false
+seed: 42
+lora:
+  r: 8
+  alpha: 16
+  dropout: 0.05
+  target_modules: ["q_proj", "v_proj"]
+data:
+  train: data/skills_v1/train.jsonl
+  val: data/skills_v1/val.jsonl
+  drop_long: true
+training:
+  epochs: 1
+  batch_size: 1
+  grad_accum: 4
+  lr: 0.0002
+  weight_decay: 0.0
+  warmup_frac: 0.05
+  log_every: 5
+  max_grad_norm: 1.0
