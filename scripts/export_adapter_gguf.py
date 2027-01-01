@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Merge a PEFT adapter, export GGUF with llama.cpp, quantize and split for SINGULYAR.
+
+This creates local artifacts only. It does not upload release assets or change the
+SINGULYAR runtime. The supplied base_url must be independently verified for CORS.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def split_gguf(source: Path, out_dir: Path, prefix: str, part_bytes: int) -> list[dict]:
+    if part_bytes <= 0:
+        raise ValueError("part_bytes must be positive")
+    total = source.stat().st_size
+    if total <= 0:
+        raise ValueError(f"GGUF is empty: {source}")
+    count = math.ceil(total / part_bytes)
+    parts = []
+    with source.open("rb") as src:
+        for index in range(1, count + 1):
+            name = f"{prefix}.part-{index:02d}-of-{count:02d}.bin"
+            path = out_dir / name
+            digest = hashlib.sha256()
+            size = 0
+            with path.open("wb") as dst:
+                while size < part_bytes:
+                    chunk = src.read(min(1024 * 1024, part_bytes - size))
+                    if not chunk:
+                        break
+                    dst.write(chunk)
+                    digest.update(chunk)
+                    size += len(chunk)
+            if size == 0:
+                path.unlink(missing_ok=True)
+                break
+            parts.append({"file": name, "size": size, "sha256": digest.hexdigest()})
+    if sum(p["size"] for p in parts) != total or len(parts) != count:
+        raise RuntimeError("split verification failed: part sizes do not sum to GGUF size")
+    return parts
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--base-model", required=True, help="HF base model ID or local path")
+    ap.add_argument("--adapter", required=True, help="trained PEFT adapter directory")
+    ap.add_argument("--llama-cpp-dir", required=True, help="llama.cpp checkout")
+    ap.add_argument("--quantize-bin", required=True, help="path to compiled llama-quantize")
+    ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--base-url", required=True, help="CORS-accessible URL prefix for uploaded part files")
+    ap.add_argument("--prefix", default="singulyar-skills-v1-q4_k_m")
+    ap.add_argument("--model-label", default="SINGULYAR skills QLoRA v1")
+    ap.add_argument("--quantization", default="Q4_K_M")
+    ap.add_argument("--part-bytes", type=int, default=81900005)
+    ap.add_argument("--n-ctx", type=int, default=2048)
+    ap.add_argument("--base-model-revision", default=None)
+    ap.add_argument("--dataset-manifest", default="data/skills_v1/dataset_stats.json")
+    ap.add_argument("--benchmark", default="evaluation/skills_benchmark_v1.jsonl")
+    args = ap.parse_args()
+
+    root = Path(__file__).resolve().parents[1]
+    adapter_dir = Path(args.adapter).resolve()
+    out_dir = Path(args.out_dir).resolve()
+    llama_dir = Path(args.llama_cpp_dir).resolve()
+    converter = llama_dir / "convert_hf_to_gguf.py"
+    quantizer = Path(args.quantize_bin).resolve()
+    if not adapter_dir.is_dir():
+        raise SystemExit(f"adapter directory not found: {adapter_dir}")
+    if not converter.is_file():
+        raise SystemExit(f"llama.cpp converter not found: {converter}")
+    if not quantizer.is_file():
+        raise SystemExit(f"llama-quantize binary not found: {quantizer}")
+    if not args.base_url.endswith("/"):
+        raise SystemExit("--base-url must end with '/'")
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from peft import PeftModel
+
+    merged_dir = out_dir / "merged-hf"
+    merged_dir.mkdir(parents=True, exist_ok=True)
+    print(f"[export] load base: {args.base_model}", flush=True)
+    base = AutoModelForCausalLM.from_pretrained(
+        args.base_model, torch_dtype=torch.float16, trust_remote_code=True
+    )
+    adapter = PeftModel.from_pretrained(base, str(adapter_dir))
+    merged = adapter.merge_and_unload()
+    merged.save_pretrained(merged_dir, safe_serialization=True)
+    tokenizer = AutoTokenizer.from_pretrained(args.base_model, trust_remote_code=True)
+    tokenizer.save_pretrained(merged_dir)
+    del merged, adapter, base
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+    f16_gguf = out_dir / (args.prefix + ".f16.gguf")
+    quant_gguf = out_dir / (args.prefix + "." + args.quantization.lower() + ".gguf")
+    subprocess.run(
+        [sys.executable, str(converter), str(merged_dir), "--outfile", str(f16_gguf), "--outtype", "f16"],
+        check=True,
+    )
+    subprocess.run(
+        [str(quantizer), str(f16_gguf), str(quant_gguf), args.quantization],
+        check=True,
+    )
+    if not quant_gguf.is_file() or quant_gguf.stat().st_size == 0:
+        raise RuntimeError("llama.cpp quantizer did not produce a non-empty GGUF")
+
+    parts = split_gguf(quant_gguf, out_dir, args.prefix, args.part_bytes)
+    total_sha = sha256_file(quant_gguf)
+    dataset_path = root / args.dataset_manifest
+    dataset_sha = sha256_file(dataset_path) if dataset_path.is_file() else None
+    benchmark_path = root / args.benchmark
+    benchmark_sha = sha256_file(benchmark_path) if benchmark_path.is_file() else None
+    manifest = {
+        "schemaVersion": 1,
+        "modelLabel": args.model_label,
+        "baseModel": args.base_model,
+        "baseModelRevision": args.base_model_revision,
+        "adapter": adapter_dir.name,
+        "quantization": args.quantization,
+        "nCtx": args.n_ctx,
+        "baseUrl": args.base_url,
+        "fileNameTemplate": args.prefix + ".part-{index}-of-{count}.bin",
+        "partSizes": [part["size"] for part in parts],
+        "partSha256": [part["sha256"] for part in parts],
+        "parts": parts,
+        "partCount": len(parts),
+        "totalBytes": quant_gguf.stat().st_size,
+        "totalSha256": total_sha,
+        "cacheKey": "singular-llm-" + args.prefix,
+        "datasetManifestSha256": dataset_sha,
+        "benchmarkSha256": benchmark_sha,
+        "note": "Upload each part to baseUrl. Verify browser CORS and runtime load before deployment.",
+    }
+    manifest_path = out_dir / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({
+        "manifest": str(manifest_path),
+        "parts": len(parts),
+        "total_bytes": manifest["totalBytes"],
+        "total_sha256": total_sha,
+    }, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
