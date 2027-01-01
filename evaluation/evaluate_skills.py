@@ -79,9 +79,12 @@ def generate(args, rows: list[dict]) -> list[dict]:
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from peft import PeftModel
 
-    tokenizer = AutoTokenizer.from_pretrained(args.base, trust_remote_code=True)
+    tokenizer = AutoTokenizer.from_pretrained(
+        args.base, trust_remote_code=True, revision=args.revision
+    )
     model = AutoModelForCausalLM.from_pretrained(
-        args.base, torch_dtype=torch.float32, trust_remote_code=True
+        args.base, torch_dtype=torch.float32, trust_remote_code=True,
+        revision=args.revision
     )
     if args.adapter:
         model = PeftModel.from_pretrained(model, args.adapter)
@@ -135,6 +138,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--base", required=True, help="exact base model ID or local path")
     ap.add_argument("--adapter", default=None, help="PEFT adapter path; omit for base baseline")
+    ap.add_argument("--revision", default=None, help="immutable base-model revision")
     ap.add_argument("--benchmark", default="evaluation/skills_benchmark_v1.jsonl")
     ap.add_argument("--system", default=None)
     ap.add_argument("--max-new-tokens", type=int, default=256)
@@ -149,6 +153,7 @@ def main() -> int:
     report = {
         "protocol": "skills-benchmark-v1-rag-free-greedy",
         "base_model": args.base,
+        "base_revision": args.revision,
         "adapter": args.adapter,
         "benchmark": args.benchmark,
         "benchmark_ids": [r["id"] for r in rows],
