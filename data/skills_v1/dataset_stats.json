@@ -1,6 +1,6 @@
 {
   "source": "data/skills_v1/seed.jsonl",
-  "source_sha256": "0dc1b35ce186e3ffdbeac5fccf9493fec2dd38bdcb238254fbfb43befb7e0037",
+  "source_sha256": "91c3bb9cf9f08abe97df9efe0164bbef730050660cd8d88d0dd4666b44552155",
   "seed": 42,
   "val_frac": 0.2,
   "train_examples": 21,
@@ -16,5 +16,5 @@
     "software-engineering",
     "tool-use"
   ],
-  "note": "Official capability benchmark remains evaluation/skills_benchmark_v1.jsonl (held-out)."
+  "note": "Official capability benchmark remains evaluation/skills_benchmark_v1.jsonl (held-out). Merged with seed_extra.jsonl when present."
 }

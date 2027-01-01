@@ -4,18 +4,36 @@ import argparse, json, re, sys
 from pathlib import Path
 
 REQUIRED_META = {"domain", "skill", "source", "split_group"}
+ROOT = Path(__file__).resolve().parents[1]
 
-def read_jsonl(path):
+
+def read_jsonl(path: Path):
     rows=[]
-    for n,line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(),1):
+    if not path.exists():
+        return rows
+    for n,line in enumerate(path.read_text(encoding="utf-8").splitlines(),1):
         if not line.strip(): continue
-        try: rows.append((n,json.loads(line)))
+        try: rows.append((f"{path.name}:{n}",json.loads(line)))
         except json.JSONDecodeError as e: raise ValueError(f"{path}:{n}: invalid JSON: {e}")
     return rows
 
+
+def load_train(train_path: Path):
+    rows = read_jsonl(train_path)
+    extra = train_path.with_name("seed_extra.jsonl")
+    if extra.exists() and train_path.name == "seed.jsonl":
+        rows = rows + read_jsonl(extra)
+    return rows
+
+
 def validate(train_path, benchmark_path):
     errors=[]
-    train=read_jsonl(train_path); bench=read_jsonl(benchmark_path)
+    train=load_train(Path(train_path))
+    bpath=Path(benchmark_path)
+    bench=read_jsonl(bpath)
+    bextra=bpath.with_name(bpath.stem + "_extra.jsonl")
+    if bextra.exists():
+        bench = bench + read_jsonl(bextra)
     seen=set()
     for n,row in train:
         for key in ("instruction","output","meta"):
@@ -45,13 +63,23 @@ def validate(train_path, benchmark_path):
         if norm in seen: errors.append(f"benchmark:{n}: exact train/benchmark leakage")
     if errors:
         print("\n".join(errors),file=sys.stderr); return 1
-    domains=sorted({r.get("meta",{}).get("domain","unknown") for _,r in train})
-    print(json.dumps({"train_examples":len(train),"benchmark_examples":len(bench),"domains":domains,"status":"PASS"},ensure_ascii=False,indent=2))
+    domains=sorted({r.get("meta",{}).get("domain","unk") for _,r in train})
+    print(json.dumps({
+        "train_examples": len(train),
+        "benchmark_examples": len(bench),
+        "domains": domains,
+        "status": "PASS",
+    }, ensure_ascii=False, indent=2))
     return 0
 
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--train", default=str(ROOT/"data/skills_v1/seed.jsonl"))
+    ap.add_argument("--benchmark", default=str(ROOT/"evaluation/skills_benchmark_v1.jsonl"))
+    args=ap.parse_args()
+    sys.exit(validate(args.train, args.benchmark))
+
+
 if __name__=="__main__":
-    p=argparse.ArgumentParser()
-    p.add_argument("--train",default="data/skills_v1/seed.jsonl")
-    p.add_argument("--benchmark",default="evaluation/skills_benchmark_v1.jsonl")
-    a=p.parse_args()
-    raise SystemExit(validate(a.train,a.benchmark))
+    main()
