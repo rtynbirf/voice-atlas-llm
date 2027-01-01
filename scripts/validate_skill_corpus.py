@@ -63,6 +63,18 @@ def validate(train_path, benchmark_path):
         prompts.add(norm)
         if not row.get("rubric"): errors.append(f"benchmark:{n}: missing rubric")
         if norm in seen: errors.append(f"benchmark:{n}: exact train/benchmark leakage")
+        prompt_terms = set(re.findall(r"[a-zа-яё0-9]+", norm))
+        for train_n, train_row in train:
+            train_norm = re.sub(r"\\s+", " ", train_row.get("instruction", "").strip().lower())
+            train_terms = set(re.findall(r"[a-zа-яё0-9]+", train_norm))
+            shared = prompt_terms & train_terms
+            union = prompt_terms | train_terms
+            similarity = len(shared) / len(union) if union else 0.0
+            if len(shared) >= 3 and similarity >= 0.25:
+                errors.append(
+                    f"benchmark:{n}: high lexical overlap with train:{train_n} "
+                    f"(jaccard={similarity:.3f}; shared={sorted(shared)})"
+                )
     if errors:
         print("\n".join(errors),file=sys.stderr); return 1
     domains=sorted({r.get("meta",{}).get("domain","unk") for _,r in train})
