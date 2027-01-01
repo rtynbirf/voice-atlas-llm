@@ -28,6 +28,16 @@ def read_jsonl(path: Path) -> list[dict]:
     return rows
 
 
+def load_skill_rows(src: Path) -> list[dict]:
+    rows = read_jsonl(src)
+    if src.name == "seed.jsonl":
+        for name in ("seed_extra.jsonl", "seed_extra_a.jsonl", "seed_extra_b.jsonl"):
+            extra = src.with_name(name)
+            if extra.exists():
+                rows = rows + read_jsonl(extra)
+    return rows
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=42)
@@ -39,10 +49,7 @@ def main() -> None:
     src = ROOT / args.inp
     out_dir = ROOT / args.out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
-    rows = read_jsonl(src)
-    extra = src.with_name("seed_extra.jsonl")
-    if extra.exists() and src.name == "seed.jsonl":
-        rows = rows + read_jsonl(extra)
+    rows = load_skill_rows(src)
     if not rows:
         raise SystemExit(f"empty corpus: {src}")
 
@@ -65,15 +72,20 @@ def main() -> None:
             encoding="utf-8",
         )
 
-    train_path = out_dir / "train.jsonl"
-    val_path = out_dir / "val.jsonl"
-    write(train_path, train)
-    write(val_path, val)
+    write(out_dir / "train.jsonl", train)
+    write(out_dir / "val.jsonl", val)
 
-    raw = b"".join(Path(p).read_bytes() for p in [src] + ([extra] if extra.exists() else []))
+    shard_paths = [src]
+    if src.name == "seed.jsonl":
+        for name in ("seed_extra.jsonl", "seed_extra_a.jsonl", "seed_extra_b.jsonl"):
+            extra = src.with_name(name)
+            if extra.exists():
+                shard_paths.append(extra)
+    raw = b"".join(p.read_bytes() for p in shard_paths)
     manifest = {
         "source": str(src.relative_to(ROOT)),
         "source_sha256": hashlib.sha256(raw).hexdigest(),
+        "shards": [str(p.relative_to(ROOT)) for p in shard_paths],
         "seed": args.seed,
         "val_frac": args.val_frac,
         "train_examples": len(train),

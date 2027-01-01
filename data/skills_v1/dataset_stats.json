@@ -1,6 +1,11 @@
 {
   "source": "data/skills_v1/seed.jsonl",
-  "source_sha256": "91c3bb9cf9f08abe97df9efe0164bbef730050660cd8d88d0dd4666b44552155",
+  "source_sha256": "254c66778c0f70244da35fa32ac445d018fc0bd0fd3d3ee054980e994c41951d",
+  "shards": [
+    "data/skills_v1/seed.jsonl",
+    "data/skills_v1/seed_extra_a.jsonl",
+    "data/skills_v1/seed_extra_b.jsonl"
+  ],
   "seed": 42,
   "val_frac": 0.2,
   "train_examples": 21,
@@ -16,5 +21,5 @@
     "software-engineering",
     "tool-use"
   ],
-  "note": "Official capability benchmark remains evaluation/skills_benchmark_v1.jsonl (held-out). Merged with seed_extra.jsonl when present."
+  "note": "Official capability benchmark remains evaluation/skills_benchmark_v1.jsonl (held-out)."
 }
