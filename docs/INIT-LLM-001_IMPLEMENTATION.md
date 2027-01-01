@@ -5,7 +5,7 @@
 | Component | State | Evidence |
 |---|---|---|
 | Multi-domain seed corpus | Present | 36 authored examples across 9 domains and multiple JSONL shards |
-| Independent benchmark | Present | 28 held-out tasks across the main and extra benchmark shards |
+| Held-out benchmark | Present, independence qualified | 28 tasks; content-hashed; exact and lexical near-duplicate gates; semantic equivalence still requires review |
 | Corpus validator | Implemented | `scripts/validate_skill_corpus.py`; checks schema, duplicate prompts, source-license metadata, exact leakage and high lexical overlap |
 | Dataset builder | Implemented | `scripts/build_skills_dataset.py`; writes train/val JSONL and SHA-256 manifest |
 | Split isolation | Implemented | Every `split_group` remains in one partition; manifest records empty overlap |
@@ -20,7 +20,7 @@
 ```bash
 python scripts/validate_skill_corpus.py
 python scripts/build_skills_dataset.py --seed 42
-pytest tests/test_validate_skill_corpus.py tests/test_skills_eval.py tests/test_skills_qlora_config.py tests/test_export_adapter_gguf.py tests/test_compare_skill_reports.py -v
+pytest tests/test_validate_skill_corpus.py tests/test_skills_eval.py tests/test_skills_qlora_config.py tests/test_export_adapter_gguf.py tests/test_compare_skill_reports.py tests/test_dataset.py -v
 
 # Baseline (no adapter)
 python evaluation/evaluate_skills.py \
