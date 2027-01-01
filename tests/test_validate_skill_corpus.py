@@ -36,3 +36,28 @@ def test_build_skills_dataset_writes_split_and_hash():
     assert len(stats["source_sha256"]) == 64
     assert any("seed_extra_c.jsonl" in str(s) for s in stats.get("shards", []))
     assert (ROOT / "data/skills_v1/train.jsonl").exists()
+
+
+
+def test_validate_skill_corpus_rejects_high_lexical_overlap(tmp_path):
+    train = tmp_path / "train.jsonl"
+    benchmark = tmp_path / "benchmark.jsonl"
+    train.write_text(json.dumps({
+        "instruction": "Опиши отличие RAG от fine-tuning.",
+        "output": "RAG добавляет внешний контекст, а fine-tuning меняет параметры модели.",
+        "meta": {"domain": "machine-learning", "skill": "comparison", "source": "synthetic", "split_group": "ml-01"}
+    }, ensure_ascii=False) + chr(10), encoding="utf-8")
+    benchmark.write_text(json.dumps({
+        "id": "B-1",
+        "domain": "machine-learning",
+        "prompt": "В чём различие RAG и fine-tuning и когда использовать оба?",
+        "rubric": "Сопоставить подходы.",
+        "split": "held_out"
+    }, ensure_ascii=False) + chr(10), encoding="utf-8")
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/validate_skill_corpus.py"),
+         "--train", str(train), "--benchmark", str(benchmark)],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    assert proc.returncode == 1
+    assert "high lexical overlap" in proc.stderr
