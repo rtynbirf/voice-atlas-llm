@@ -6,12 +6,12 @@
 |---|---|---|
 | Multi-domain seed corpus | Present | 36 authored examples across 9 domains and multiple JSONL shards |
 | Independent benchmark | Present | 28 held-out tasks across the main and extra benchmark shards |
-| Corpus validator | Implemented | `scripts/validate_skill_corpus.py`; checks schema, duplicate prompts, source-license metadata and exact prompt leakage |
+| Corpus validator | Implemented | `scripts/validate_skill_corpus.py`; checks schema, duplicate prompts, source-license metadata, exact leakage and high lexical overlap |
 | Dataset builder | Implemented | `scripts/build_skills_dataset.py`; writes train/val JSONL and SHA-256 manifest |
 | Split isolation | Implemented | Every `split_group` remains in one partition; manifest records empty overlap |
 | True QLoRA path | Implemented, not run | `training/train_lora.py` supports CUDA 4-bit NF4 + double quantization via bitsandbytes/PEFT; CPU smoke remains ordinary LoRA |
 | Base-vs-adapter comparator | Implemented | `evaluation/compare_skill_reports.py`; rejects mismatched base revision, system prompt, decoding, benchmark IDs, benchmark content hash or domain labels |
-| Independent model evaluator | Implemented | `evaluation/evaluate_skills.py`; RAG-free, includes all benchmark shards and emits per-domain/per-item results |
+| Independent model evaluator | Implemented | `evaluation/evaluate_skills.py`; RAG-free, includes all benchmark shards and emits per-domain/per-item results and a SHA-256 of all benchmark shards |
 | GGUF export bridge | Implemented, not run | `scripts/export_adapter_gguf.py` merges PEFT, calls llama.cpp converter/quantizer, splits GGUF and writes sizes/SHA-256 manifest |
 | CI coverage | Dedicated validation active; general CI disabled | `.github/workflows/init-llm-validation.yml` runs corpus, split-builder and regression gates; `.github/workflows/ci.yml` remains `disabled_manually` |
 
