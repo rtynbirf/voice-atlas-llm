@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Deterministic, RAG-free evaluation on the frozen INIT-LLM-001 benchmark.
+
+The primary automatic score is lexical rubric-term coverage, not a semantic
+quality judgement. Always inspect per-item generations; compare base and adapter
+with identical benchmark, decoding parameters and model revision.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import time
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TOKEN_RE = re.compile(r"[a-zа-яё0-9][a-zа-яё0-9_-]*", re.IGNORECASE)
+STOP = {
+    "это", "как", "что", "для", "или", "при", "если", "так", "его", "её",
+    "они", "она", "оно", "надо", "нужно", "можно", "нельзя", "должен",
+    "должна", "должны", "the", "and", "for", "with", "from", "that",
+    "this", "are", "not", "can", "should",
+}
+
+
+def terms(text: str) -> set[str]:
+    return {t.lower() for t in TOKEN_RE.findall(text) if len(t) > 2 and t.lower() not in STOP}
+
+
+def rubric_coverage(prediction: str, rubric: str) -> float:
+    """Fraction of distinct non-stopword rubric terms present in the answer."""
+    expected = terms(rubric)
+    if not expected:
+        return 0.0
+    actual = terms(prediction)
+    return len(expected & actual) / len(expected)
+
+
+def summarize(rows: list[dict]) -> dict:
+    by_domain: dict[str, list[float]] = defaultdict(list)
+    for row in rows:
+        by_domain[row["domain"]].append(float(row["rubric_term_coverage"]))
+    return {
+        "n": len(rows),
+        "mean_rubric_term_coverage": (
+            sum(r["rubric_term_coverage"] for r in rows) / len(rows) if rows else 0.0
+        ),
+        "by_domain": {
+            domain: {
+                "n": len(scores),
+                "mean_rubric_term_coverage": sum(scores) / len(scores),
+            }
+            for domain, scores in sorted(by_domain.items())
+        },
+    }
+
+
+def load_benchmark(path: Path) -> list[dict]:
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if not rows:
+        raise ValueError(f"empty benchmark: {path}")
+    ids = set()
+    for row in rows:
+        if row.get("split") != "held_out" or not row.get("id") or not row.get("prompt") or not row.get("rubric"):
+            raise ValueError(f"invalid held-out benchmark row: {row.get('id', '<no id>')}")
+        if row["id"] in ids:
+            raise ValueError(f"duplicate benchmark id: {row['id']}")
+        ids.add(row["id"])
+    return rows
+
+
+def generate(args, rows: list[dict]) -> list[dict]:
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from peft import PeftModel
+
+    tokenizer = AutoTokenizer.from_pretrained(args.base, trust_remote_code=True)
+    model = AutoModelForCausalLM.from_pretrained(
+        args.base, torch_dtype=torch.float32, trust_remote_code=True
+    )
+    if args.adapter:
+        model = PeftModel.from_pretrained(model, args.adapter)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model.to(device)
+    model.eval()
+    system = args.system or "Отвечай точно, отделяй факты от предположений и явно обозначай неопределённость."
+    results = []
+    for index, row in enumerate(rows, 1):
+        messages = [
+            {"role": "system", "content": system},
+            {"role": "user", "content": row["prompt"]},
+        ]
+        if hasattr(tokenizer, "apply_chat_template"):
+            prompt = tokenizer.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True
+            )
+        else:
+            prompt = system + "\\n\\n" + row["prompt"] + "\\nОтвет:"
+        inputs = tokenizer(prompt, return_tensors="pt").to(device)
+        with torch.no_grad():
+            output = model.generate(
+                **inputs,
+                max_new_tokens=args.max_new_tokens,
+                do_sample=False,
+                pad_token_id=tokenizer.pad_token_id or tokenizer.eos_token_id,
+            )
+        prediction = tokenizer.decode(
+            output[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True
+        ).strip()
+        results.append({
+            "id": row["id"],
+            "domain": row["domain"],
+            "prompt": row["prompt"],
+            "rubric": row["rubric"],
+            "prediction": prediction,
+            "rubric_term_coverage": rubric_coverage(prediction, row["rubric"]),
+        })
+        print(f"[{index}/{len(rows)}] {row['id']} coverage={results[-1]['rubric_term_coverage']:.3f}", flush=True)
+    return results
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--base", required=True, help="exact base model ID or local path")
+    ap.add_argument("--adapter", default=None, help="PEFT adapter path; omit for base baseline")
+    ap.add_argument("--benchmark", default="evaluation/skills_benchmark_v1.jsonl")
+    ap.add_argument("--system", default=None)
+    ap.add_argument("--max-new-tokens", type=int, default=256)
+    ap.add_argument("--max-samples", type=int, default=None)
+    ap.add_argument("--out", required=True)
+    args = ap.parse_args()
+    rows = load_benchmark(ROOT / args.benchmark)
+    if args.max_samples is not None:
+        rows = rows[:args.max_samples]
+    started = time.time()
+    results = generate(args, rows)
+    report = {
+        "protocol": "skills-benchmark-v1-rag-free-greedy",
+        "base_model": args.base,
+        "adapter": args.adapter,
+        "benchmark": args.benchmark,
+        "benchmark_ids": [r["id"] for r in rows],
+        "decoding": {"do_sample": False, "max_new_tokens": args.max_new_tokens},
+        "metric_note": "Lexical rubric-term coverage is a proxy, not a semantic or human quality score.",
+        "aggregate": summarize(results),
+        "elapsed_sec": round(time.time() - started, 2),
+        "results": results,
+    }
+    out = ROOT / args.out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    print(json.dumps(report["aggregate"], ensure_ascii=False, indent=2))
+    print(f"[eval] report={out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
