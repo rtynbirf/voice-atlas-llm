@@ -1,0 +1,20 @@
+{
+  "source": "data/skills_v1/seed.jsonl",
+  "source_sha256": "0dc1b35ce186e3ffdbeac5fccf9493fec2dd38bdcb238254fbfb43befb7e0037",
+  "seed": 42,
+  "val_frac": 0.2,
+  "train_examples": 21,
+  "val_examples": 9,
+  "domains": [
+    "data-analysis",
+    "epistemics",
+    "machine-learning",
+    "mathematics",
+    "programming",
+    "reasoning",
+    "research",
+    "software-engineering",
+    "tool-use"
+  ],
+  "note": "Official capability benchmark remains evaluation/skills_benchmark_v1.jsonl (held-out)."
+}
