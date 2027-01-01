@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN_RE = re.compile(r"[a-zа-яё0-9][a-zа-яё0-9_-]*", re.IGNORECASE)
 STOP = {
-    "это", "как", "что", "для", "или", "при", "если", "так", "его", "её",
+    "это", "как", "что", "для", "или", "при", "если", "так", "его", "её", "необходимо", "нужно",
     "они", "она", "оно", "надо", "нужно", "можно", "нельзя", "должен",
     "должна", "должны", "the", "and", "for", "with", "from", "that",
     "this", "are", "not", "can", "should",
@@ -88,7 +88,14 @@ def generate(args, rows: list[dict]) -> list[dict]:
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model.to(device)
     model.eval()
-    system = args.system or "Отвечай точно, отделяй факты от предположений и явно обозначай неопределённость."
+    system = args.system
+    if system is None and args.adapter:
+        saved_system = Path(args.adapter) / "system_prompt.txt"
+        if saved_system.exists():
+            system = saved_system.read_text(encoding="utf-8")
+    if system is None:
+        default_system = ROOT / "data/curated/system_prompt.txt"
+        system = default_system.read_text(encoding="utf-8") if default_system.exists() else "Отвечай точно, отделяй факты от предположений и явно обозначай неопределённость."
     results = []
     for index, row in enumerate(rows, 1):
         messages = [
