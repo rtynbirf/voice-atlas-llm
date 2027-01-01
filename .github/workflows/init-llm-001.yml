@@ -19,6 +19,7 @@ on:
       - "tests/test_qlora_requires_cuda.py"
       - "tests/test_export_adapter_gguf.py"
       - "tests/test_compare_skill_reports.py"
+      - "tests/test_evaluate_skills_cli.py"
       - ".github/workflows/init-llm-001.yml"
   push:
     branches: [feat/init-llm-001-skill-distillation]
@@ -52,4 +53,5 @@ jobs:
             tests/test_qlora_requires_cuda.py \
             tests/test_export_adapter_gguf.py \
             tests/test_compare_skill_reports.py \
+            tests/test_evaluate_skills_cli.py \
             -v
