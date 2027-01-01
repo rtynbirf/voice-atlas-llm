@@ -95,13 +95,16 @@ def main() -> int:
     merged_dir = out_dir / "merged-hf"
     merged_dir.mkdir(parents=True, exist_ok=True)
     print(f"[export] load base: {args.base_model}", flush=True)
-    base = AutoModelForCausalLM.from_pretrained(
-        args.base_model, torch_dtype=torch.float16, trust_remote_code=True
-    )
+    load_args = {"torch_dtype": torch.float16, "trust_remote_code": True}
+    if args.base_model_revision:
+        load_args["revision"] = args.base_model_revision
+    base = AutoModelForCausalLM.from_pretrained(args.base_model, **load_args)
     adapter = PeftModel.from_pretrained(base, str(adapter_dir))
     merged = adapter.merge_and_unload()
     merged.save_pretrained(merged_dir, safe_serialization=True)
-    tokenizer = AutoTokenizer.from_pretrained(args.base_model, trust_remote_code=True)
+    tokenizer = AutoTokenizer.from_pretrained(args.base_model, **{
+        key: value for key, value in load_args.items() if key != "torch_dtype"
+    })
     tokenizer.save_pretrained(merged_dir)
     del merged, adapter, base
     if torch.cuda.is_available():
@@ -125,7 +128,17 @@ def main() -> int:
     dataset_path = root / args.dataset_manifest
     dataset_sha = sha256_file(dataset_path) if dataset_path.is_file() else None
     benchmark_path = root / args.benchmark
-    benchmark_sha = sha256_file(benchmark_path) if benchmark_path.is_file() else None
+    benchmark_files = [benchmark_path, benchmark_path.with_name(
+        benchmark_path.stem + "_extra" + benchmark_path.suffix
+    )]
+    benchmark_digest = hashlib.sha256()
+    benchmark_inputs = []
+    for item in benchmark_files:
+        if item.is_file():
+            benchmark_digest.update(item.name.encode("utf-8"))
+            benchmark_digest.update(item.read_bytes())
+            benchmark_inputs.append(str(item.relative_to(root)))
+    benchmark_sha = benchmark_digest.hexdigest() if benchmark_inputs else None
     manifest = {
         "schemaVersion": 1,
         "modelLabel": args.model_label,
@@ -144,6 +157,7 @@ def main() -> int:
         "totalSha256": total_sha,
         "cacheKey": "singular-llm-" + args.prefix,
         "datasetManifestSha256": dataset_sha,
+        "benchmarkFiles": benchmark_inputs,
         "benchmarkSha256": benchmark_sha,
         "note": "Upload each part to baseUrl. Verify browser CORS and runtime load before deployment.",
     }
