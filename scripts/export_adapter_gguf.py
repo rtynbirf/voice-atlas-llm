@@ -112,6 +112,8 @@ def main() -> int:
 
     f16_gguf = out_dir / (args.prefix + ".f16.gguf")
     quant_gguf = out_dir / (args.prefix + "." + args.quantization.lower() + ".gguf")
+    f16_gguf.unlink(missing_ok=True)
+    quant_gguf.unlink(missing_ok=True)
     subprocess.run(
         [sys.executable, str(converter), str(merged_dir), "--outfile", str(f16_gguf), "--outtype", "f16"],
         check=True,
