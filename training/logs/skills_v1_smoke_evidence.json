@@ -1,0 +1,20 @@
+{
+  "run": "skills-v1-smoke",
+  "config": "training/configs/skills-v1-smoke.yaml",
+  "base_model": "sshleifer/tiny-gpt2",
+  "device": "cpu",
+  "train_examples": 21,
+  "val_examples": 9,
+  "epochs": 1,
+  "final_val_loss": 10.8249,
+  "adapter_dir": "models/skills-v1-smoke",
+  "claim": "pipeline_ok_only",
+  "not_claimed": [
+    "capability_gain_on_skills_benchmark_v1",
+    "production_weights",
+    "singulyar_api_integration"
+  ],
+  "data_sha256": "254c66778c0f70244da35fa32ac445d018fc0bd0fd3d3ee054980e994c41951d",
+  "trainable_params": 64,
+  "elapsed_sec": 2.8
+}
