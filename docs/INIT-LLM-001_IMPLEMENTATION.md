@@ -13,7 +13,7 @@
 | Base-vs-adapter comparator | Implemented | `evaluation/compare_skill_reports.py`; rejects mismatched base revision, system prompt, decoding, benchmark IDs or domain labels |
 | Independent model evaluator | Implemented | `evaluation/evaluate_skills.py`; RAG-free, includes all benchmark shards and emits per-domain/per-item results |
 | GGUF export bridge | Implemented, not run | `scripts/export_adapter_gguf.py` merges PEFT, calls llama.cpp converter/quantizer, splits GGUF and writes sizes/SHA-256 manifest |
-| CI coverage | Updated | `.github/workflows/ci.yml` includes corpus, evaluator, QLoRA-config and GGUF-split tests |
+| CI coverage | Updated but disabled | `.github/workflows/ci.yml` includes corpus, evaluator, QLoRA-config, A/B and GGUF-split tests; GitHub reports workflow state `disabled_manually` |
 
 ## Reproduction commands
 
@@ -68,6 +68,6 @@ The repository contains a recorded CPU smoke run using `sshleifer/tiny-gpt2` (64
 - The new multi-domain 4-bit QLoRA run and PEFT→GGUF export have not been executed; no new adapter weights are claimed. They require a CUDA runner with bitsandbytes and a llama.cpp toolchain.
 - Base-vs-adapter benchmark reports have not been produced.
 - SINGULYAR runtime loading of new weights has not been performed. Separate SINGULYAR PR #303 only prepares the existing browser-local wllama adapter to accept a versioned manifest with part integrity checks.
-- No green workflow run on the latest PR head has been observed. CI configuration exists, but configuration is not execution evidence.
+- No green workflow run on the latest PR head has been observed. GitHub reports the repository's `CI` workflow as `disabled_manually`; the code is present but its tests have not executed.
 
 The repository already contains earlier voice-domain LoRA/QLoRA work. That is distinct from this new multi-domain INIT-LLM-001 run and does not establish that the new skill corpus improved the model.
