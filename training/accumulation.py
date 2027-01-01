@@ -1,3 +1,5 @@
+import math
+
 def accumulation_plan(num_examples: int, batch_size: int, grad_accum: int) -> tuple[int, int]:
     """Return micro-batches and optimizer steps per epoch."""
     if num_examples < 0 or batch_size < 1 or grad_accum < 1:
