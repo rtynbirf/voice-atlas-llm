@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - "data/skills_v1/**"
+      - "data/build_dataset.py"
+      - "scripts/build_skills_dataset.py"
+      - "tests/test_dataset.py"
+      - ".github/workflows/ci.yml"
       - "evaluation/**"
       - "training/**"
       - "scripts/validate_skill_corpus.py"
