@@ -40,6 +40,23 @@ def set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
 
 
+def accumulation_plan(num_examples: int, batch_size: int, grad_accum: int) -> tuple[int, int]:
+    """Return micro-batches and optimizer steps per epoch."""
+    if num_examples < 0 or batch_size < 1 or grad_accum < 1:
+        raise ValueError("num_examples must be >= 0; batch_size and grad_accum must be >= 1")
+    micro_batches = math.ceil(num_examples / batch_size)
+    return micro_batches, math.ceil(micro_batches / grad_accum)
+
+
+def accumulation_window_size(index: int, total: int, grad_accum: int) -> int:
+    """Return actual micro-batch count in this accumulation window."""
+    if grad_accum < 1 or total < 0:
+        raise ValueError("grad_accum must be >= 1 and total >= 0")
+    if not 0 <= index < total:
+        raise IndexError("micro-batch index is outside the epoch")
+    start = (index // grad_accum) * grad_accum
+    return min(grad_accum, total - start)
+
 def load_jsonl(path: Path) -> list[dict]:
     with path.open(encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -315,7 +332,8 @@ def main() -> int:
                             collate_fn=coll)
     print(f"[train] examples: train={len(train_ds)} val={len(val_ds)}")
 
-    steps_per_epoch = math.ceil(len(train_loader) / tcfg["grad_accum"])
+    micro_batches_per_epoch, steps_per_epoch = accumulation_plan(
+        len(train_ds), tcfg["batch_size"], tcfg["grad_accum"])
     total_steps = steps_per_epoch * tcfg["epochs"]
     warmup = max(1, int(total_steps * tcfg.get("warmup_frac", 0.06)))
     optimizer = torch.optim.AdamW(
@@ -386,13 +404,20 @@ def main() -> int:
         perm = torch.randperm(len(train_ds), generator=gdata).tolist()
         n = len(perm)
         i = start_bidx if epoch == start_epoch else 0
+        if i % tcfg["batch_size"] != 0 and i != n:
+            raise RuntimeError("resume cursor is not aligned to batch_size")
+        micro_idx = i // tcfg["batch_size"]
         while i < n:
-            batch = coll([train_ds[perm[i]]])
-            i += 1
-            loss = masked_lm_loss(model, batch, device) / tcfg["grad_accum"]
+            batch_rows = [train_ds[j] for j in perm[i:i + tcfg["batch_size"]]]
+            batch = coll(batch_rows)
+            i += len(batch_rows)
+            window_size = accumulation_window_size(
+                micro_idx, micro_batches_per_epoch, tcfg["grad_accum"])
+            loss = masked_lm_loss(model, batch, device) / window_size
             loss.backward()
             running += loss.item()
-            if i % tcfg["grad_accum"] == 0 or i == n:
+            micro_idx += 1
+            if micro_idx % tcfg["grad_accum"] == 0 or micro_idx == micro_batches_per_epoch:
                 torch.nn.utils.clip_grad_norm_(
                     [p for p in model.parameters() if p.requires_grad],
                     tcfg.get("max_grad_norm", 1.0))
