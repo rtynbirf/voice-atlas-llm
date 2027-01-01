@@ -30,6 +30,7 @@ def test_build_skills_dataset_writes_split_and_hash():
     )
     assert proc.returncode == 0, proc.stderr + proc.stdout
     stats = json.loads((ROOT / "data/skills_v1/dataset_stats.json").read_text(encoding="utf-8"))
-    assert stats["train_examples"] + stats["val_examples"] >= 12
+    assert stats["train_examples"] + stats["val_examples"] >= 30
+    assert stats["split_group_overlap"] == []
     assert len(stats["source_sha256"]) == 64
     assert (ROOT / "data/skills_v1/train.jsonl").exists()
