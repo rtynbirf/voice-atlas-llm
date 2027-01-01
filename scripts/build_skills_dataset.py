@@ -30,7 +30,7 @@ def read_jsonl(path: Path) -> list[dict]:
 def load_skill_rows(src: Path) -> list[dict]:
     rows = read_jsonl(src)
     if src.name == "seed.jsonl":
-        for name in ("seed_extra.jsonl", "seed_extra_a.jsonl", "seed_extra_b.jsonl"):
+        for name in ("seed_extra.jsonl", "seed_extra_a.jsonl", "seed_extra_b.jsonl", "seed_extra_c.jsonl"):
             extra = src.with_name(name)
             if extra.exists():
                 rows = rows + read_jsonl(extra)
@@ -90,7 +90,7 @@ def main() -> None:
 
     shard_paths = [src]
     if src.name == "seed.jsonl":
-        for name in ("seed_extra.jsonl", "seed_extra_a.jsonl", "seed_extra_b.jsonl"):
+        for name in ("seed_extra.jsonl", "seed_extra_a.jsonl", "seed_extra_b.jsonl", "seed_extra_c.jsonl"):
             extra = src.with_name(name)
             if extra.exists():
                 shard_paths.append(extra)
