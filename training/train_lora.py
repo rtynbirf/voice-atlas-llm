@@ -238,6 +238,7 @@ def main() -> int:
         model = prepare_model_for_kbit_training(
             model,
             use_gradient_checkpointing=bool(cfg.get("gradient_checkpointing", False)),
+            gradient_checkpointing_kwargs={"use_reentrant": False},
         )
         model.config.use_cache = False
         print(
