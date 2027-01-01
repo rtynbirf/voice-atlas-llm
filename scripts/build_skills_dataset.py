@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def read_jsonl(path: Path) -> list[dict]:
     rows = []
+    if not path.exists():
+        return rows
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.strip():
             rows.append(json.loads(line))
@@ -38,6 +40,9 @@ def main() -> None:
     out_dir = ROOT / args.out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = read_jsonl(src)
+    extra = src.with_name("seed_extra.jsonl")
+    if extra.exists() and src.name == "seed.jsonl":
+        rows = rows + read_jsonl(extra)
     if not rows:
         raise SystemExit(f"empty corpus: {src}")
 
@@ -65,7 +70,7 @@ def main() -> None:
     write(train_path, train)
     write(val_path, val)
 
-    raw = src.read_bytes()
+    raw = b"".join(Path(p).read_bytes() for p in [src] + ([extra] if extra.exists() else []))
     manifest = {
         "source": str(src.relative_to(ROOT)),
         "source_sha256": hashlib.sha256(raw).hexdigest(),
