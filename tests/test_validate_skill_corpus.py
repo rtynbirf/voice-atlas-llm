@@ -16,8 +16,8 @@ def test_validate_skill_corpus_passes_on_seed():
     assert proc.returncode == 0, proc.stderr or proc.stdout
     payload = json.loads(proc.stdout)
     assert payload["status"] == "PASS"
-    assert payload["train_examples"] >= 12
-    assert payload["benchmark_examples"] >= 20
+    assert payload["train_examples"] >= 30
+    assert payload["benchmark_examples"] >= 24
     assert len(payload["domains"]) >= 9
 
 
@@ -30,7 +30,8 @@ def test_build_skills_dataset_writes_split_and_hash():
     )
     assert proc.returncode == 0, proc.stderr + proc.stdout
     stats = json.loads((ROOT / "data/skills_v1/dataset_stats.json").read_text(encoding="utf-8"))
-    assert stats["train_examples"] + stats["val_examples"] >= 30
+    assert stats["train_examples"] == 24
+    assert stats["val_examples"] == 6
     assert stats["split_group_overlap"] == []
     assert len(stats["source_sha256"]) == 64
     assert (ROOT / "data/skills_v1/train.jsonl").exists()
