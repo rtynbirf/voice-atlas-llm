@@ -35,3 +35,14 @@ def test_official_benchmark_is_held_out_and_unique():
     assert len(rows) >= 24
     assert len({row["id"] for row in rows}) == len(rows)
     assert all(row["split"] == "held_out" for row in rows)
+
+
+
+def test_system_prompt_resolution_uses_same_saved_adapter_prompt(tmp_path):
+    from types import SimpleNamespace
+
+    (tmp_path / "system_prompt.txt").write_text("same system prompt", encoding="utf-8")
+    args = SimpleNamespace(system=None, adapter=str(tmp_path))
+    assert MODULE.resolve_system(args) == "same system prompt"
+    args.system = "explicit override"
+    assert MODULE.resolve_system(args) == "explicit override"
