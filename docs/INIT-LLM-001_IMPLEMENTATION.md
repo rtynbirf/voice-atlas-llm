@@ -9,7 +9,7 @@
 | Corpus validator | Implemented | `scripts/validate_skill_corpus.py`; checks schema, duplicate prompts, source-license metadata and exact prompt leakage |
 | Dataset builder | Implemented | `scripts/build_skills_dataset.py`; writes train/val JSONL and SHA-256 manifest |
 | Split isolation | Implemented | Builder keeps each `split_group` entirely in one partition and records overlap (must be empty) |
-| Existing LoRA trainer integration | Configured | `training/configs/skills-v1-qlora.yaml` uses the existing `training/train_lora.py` and generated train/val files |
+| Existing LoRA trainer integration (not QLoRA) | Configured | `training/configs/skills-v1-lora.yaml` uses the existing `training/train_lora.py` and generated train/val files |
 | Independent model evaluator | Implemented | `evaluation/evaluate_skills.py`; evaluates base or PEFT adapter without RAG, includes all benchmark shards, emits per-domain and per-item results |
 | Evaluator tests | Added | `tests/test_skills_eval.py`; lexical metric and per-domain aggregation |
 | CI coverage | Updated | `.github/workflows/ci.yml` runs corpus and evaluator tests |
@@ -27,12 +27,16 @@ python evaluation/evaluate_skills.py \
   --out evaluation/skills_base_report.json
 
 # Fine-tuned adapter, after training
-python training/train_lora.py --config training/configs/skills-v1-qlora.yaml
+python training/train_lora.py --config training/configs/skills-v1-lora.yaml
 python evaluation/evaluate_skills.py \
   --base models/_base/Qwen2.5-0.5B-Instruct \
   --adapter models/skills-qwen2.5-0.5b-v1 \
   --out evaluation/skills_finetuned_report.json
 ```
+
+## Benchmark independence review
+
+A manual cross-corpus review identified four prompts that too closely mirrored training examples (arithmetic totals, benchmark freezing, correlation/causation, and license checks). Those four held-out prompts were replaced with distinct transfer tasks (Bayesian base rates, seed variance, Simpson's paradox, and structured missingness). This reduces obvious task-level overlap but does not prove semantic independence. The validator still checks exact normalized prompt equality only; semantic independence remains a reviewed risk, not an automated guarantee. Benchmark changes require a fresh frozen benchmark hash before any baseline/adapter comparison.
 
 ## Metric interpretation
 
@@ -44,7 +48,7 @@ The repository contains a recorded CPU smoke run using `sshleifer/tiny-gpt2` (64
 
 ## Not yet demonstrated
 
-- The new multi-domain QLoRA run has not been executed; no new adapter weights are claimed.
+- The new multi-domain LoRA run has not been executed; no new adapter weights are claimed.
 - Base-vs-adapter benchmark reports have not been produced.
 - SINGULYAR API integration has not been implemented or deployed.
 - A green workflow run on the latest PR head has not yet been observed. CI configuration exists, but configuration is not execution evidence.
