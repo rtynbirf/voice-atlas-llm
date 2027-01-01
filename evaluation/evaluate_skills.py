@@ -67,7 +67,7 @@ def load_benchmark(path: Path) -> list[dict]:
     ids = set()
     for row in rows:
         if row.get("split") != "held_out" or not row.get("id") or not row.get("prompt") or not row.get("rubric"):
-            raise ValueError(f"invalid held-out benchmark row: {row.get('id', '<no id>')}")
+            raise ValueError(f"invalid benchmark row: {row!r}")
         if row["id"] in ids:
             raise ValueError(f"duplicate benchmark id: {row['id']}")
         ids.add(row["id"])
@@ -102,7 +102,7 @@ def generate(args, rows: list[dict]) -> list[dict]:
             {"role": "system", "content": system},
             {"role": "user", "content": row["prompt"]},
         ]
-        if hasattr(tokenizer, "apply_chat_template"):
+        if getattr(tokenizer, "chat_template", None):
             prompt = tokenizer.apply_chat_template(
                 messages, tokenize=False, add_generation_prompt=True
             )
@@ -143,7 +143,7 @@ def main() -> int:
     args = ap.parse_args()
     rows = load_benchmark(ROOT / args.benchmark)
     if args.max_samples is not None:
-        rows = rows[:args.max_samples]
+        rows = rows[: args.max_samples]
     started = time.time()
     results = generate(args, rows)
     report = {
@@ -158,7 +158,7 @@ def main() -> int:
         "elapsed_sec": round(time.time() - started, 2),
         "results": results,
     }
-    out = ROOT / args.out
+    out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report["aggregate"], ensure_ascii=False, indent=2))
