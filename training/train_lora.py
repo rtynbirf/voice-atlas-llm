@@ -215,7 +215,12 @@ def main() -> int:
 
     base_model = cfg["base_model"]
     print(f"[train] tokenizer: {base_model}")
-    tokenizer = AutoTokenizer.from_pretrained(base_model, trust_remote_code=True)
+    model_revision = cfg.get("base_model_revision")
+    if model_revision:
+        print(f"[train] base revision: {model_revision}")
+    tokenizer = AutoTokenizer.from_pretrained(
+        base_model, trust_remote_code=True, revision=model_revision
+    )
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
 
@@ -234,6 +239,7 @@ def main() -> int:
             quantization_config=quant_config,
             device_map={"": torch.cuda.current_device()},
             trust_remote_code=True,
+            revision=model_revision,
         )
         model = prepare_model_for_kbit_training(
             model,
@@ -252,7 +258,7 @@ def main() -> int:
             dtype = torch.bfloat16
             print("[train] CPU: веса в bfloat16 (экономия RAM)")
         model = AutoModelForCausalLM.from_pretrained(
-            base_model, torch_dtype=dtype, trust_remote_code=True)
+            base_model, torch_dtype=dtype, trust_remote_code=True, revision=model_revision)
         model.to(device)
 
     lora_cfg = LoraConfig(
