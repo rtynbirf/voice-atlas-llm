@@ -97,7 +97,7 @@ def generate(args, rows: list[dict]) -> list[dict]:
                 messages, tokenize=False, add_generation_prompt=True
             )
         else:
-            prompt = system + "\\n\\n" + row["prompt"] + "\\nОтвет:"
+            prompt = system + "\n\n" + row["prompt"] + "\nОтвет:"
         inputs = tokenizer(prompt, return_tensors="pt").to(device)
         with torch.no_grad():
             output = model.generate(
@@ -150,7 +150,7 @@ def main() -> int:
     }
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report["aggregate"], ensure_ascii=False, indent=2))
     print(f"[eval] report={out}")
     return 0
