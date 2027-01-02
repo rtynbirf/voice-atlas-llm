@@ -1,0 +1,13 @@
+{
+  "protocol": "qlora-cpu-refusal-v1",
+  "timestamp_utc": "2027-01-02T05:41:58.812058+00:00",
+  "cuda_available": false,
+  "claim": "qlora_not_executed",
+  "not_claimed": [
+    "qwen_adapter_weights",
+    "capability_gain"
+  ],
+  "status": "REFUSED_AS_DESIGNED",
+  "error_type": "RuntimeError",
+  "error_message": "QLoRA requires CUDA; use a non-QLoRA smoke config for CPU pipeline checks"
+}
