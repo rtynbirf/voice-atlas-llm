@@ -18,3 +18,19 @@ def test_evaluate_skills_requires_revision_flag():
     assert proc.returncode != 0
     err = (proc.stderr or "") + (proc.stdout or "")
     assert "revision" in err.lower()
+
+
+def test_evaluator_uses_training_prompt_format():
+    """A/B inference must use the exact prompt builder used by SFT training."""
+    import importlib.util
+    import inspect
+
+    path = ROOT / "evaluation/evaluate_skills.py"
+    spec = importlib.util.spec_from_file_location("evaluate_skills_under_test", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+
+    source = inspect.getsource(module.generate)
+    assert "prompt = build_prompt(system, row[\"prompt\"])" in source
+    assert "apply_chat_template" not in source
