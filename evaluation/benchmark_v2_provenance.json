@@ -11,9 +11,9 @@
       "seed_extra_c.jsonl"
     ]
   },
-  "benchmark_tasks": 28,
-  "review_method": "All 28 prompts rewritten after pairwise review against all 36 training instructions. Lexical Jaccard screen (>=3 shared tokens and >=0.25) returns zero candidates. This is editorial review plus lexical screening, not proof of semantic independence.",
-  "status": "candidate_for_independent_evaluation",
+  "benchmark_tasks": 32,
+  "review_method": "All 32 prompts were checked against all 36 training instructions. Thirteen conceptually adjacent prompts identified by the prior crosswalk were rewritten. Exact and lexical Jaccard screening (at least 3 shared tokens and Jaccard >=0.25) returns zero candidate pairs. This is editorial review plus lexical screening, not proof of semantic independence.",
+  "status": "candidate_only_pending_blind_adjudication",
   "limitations": [
     "No embedding-based semantic-equivalence detector is claimed.",
     "Blind adjudication and response-level leakage review remain separate evidence gates."
