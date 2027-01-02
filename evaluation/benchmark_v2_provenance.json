@@ -1,0 +1,22 @@
+{
+  "protocol": "init-llm-001-benchmark-independence-review-v2",
+  "version": "v2",
+  "supersedes": "v1",
+  "train_snapshot": {
+    "examples": 36,
+    "shards": [
+      "seed.jsonl",
+      "seed_extra_a.jsonl",
+      "seed_extra_b.jsonl",
+      "seed_extra_c.jsonl"
+    ]
+  },
+  "benchmark_tasks": 28,
+  "review_method": "All 28 prompts rewritten after pairwise review against all 36 training instructions. Lexical Jaccard screen (>=3 shared tokens and >=0.25) returns zero candidates. This is editorial review plus lexical screening, not proof of semantic independence.",
+  "status": "candidate_for_independent_evaluation",
+  "limitations": [
+    "No embedding-based semantic-equivalence detector is claimed.",
+    "Blind adjudication and response-level leakage review remain separate evidence gates."
+  ],
+  "historical_v1": "Preserved unchanged."
+}
