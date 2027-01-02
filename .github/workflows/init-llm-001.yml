@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths:
       - "data/skills_v1/**"
+      - "data/build_dataset.py"
+      - "tests/test_dataset.py"
       - "evaluation/**"
       - "scripts/validate_skill_corpus.py"
       - "scripts/build_skills_dataset.py"
@@ -47,6 +49,7 @@ jobs:
         run: |
           python scripts/validate_skill_corpus.py
           python scripts/build_skills_dataset.py
+          python data/build_dataset.py --include-skills --out-dir data/dataset_skills
           python scripts/audit_skill_leakage.py --benchmark evaluation/skills_benchmark_v2.jsonl --threshold 0.25
       - name: Unit gates
         run: |
@@ -60,4 +63,5 @@ jobs:
             tests/test_evaluate_skills_cli.py \
             tests/test_audit_skill_leakage.py \
             tests/test_train_lora_steps.py \
+            tests/test_dataset.py \
             -v
