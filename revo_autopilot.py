@@ -19,6 +19,7 @@ except Exception:
 MONO = "'Cascadia Mono', ui-monospace, Consolas, monospace"
 SERIF = "Georgia, 'Times New Roman', serif"
 CANON = "ORNAMENTAL MYTHO-REALISM"
+FACE_VERSION = "UNIVERSUM-FACE-2027.01"
 STOP = {"полимат", "полимата", "кузня", "кузни", "revo", "reve", "раунд", "round", "дом",
         "дома", "доме", "хозяин", "хозяина", "github", "gitlab", "https", "http", "com",
         "org", "net", "www", "readme", "license", "репозиторий", "репо", "страница",
@@ -216,6 +217,7 @@ def build_svg(facts):
     W, H = 1280, 400
     num, name, school = CFG["num"], CFG["name"], CFG["school"]
     e = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">']
+    e.append(f'<metadata>{CANON} · {FACE_VERSION} · REVE=РЕВО</metadata>')
     e.append(f'<defs><radialGradient id="rp{num}" cx="0.5" cy="0.42" r="1.1">'
              f'<stop offset="0" stop-color="{bg2}"/><stop offset="1" stop-color="{bg}"/></radialGradient>'
              + hatch("hatchm", gold2, 0.5, 4.2, 45) + hatch("hatchv", ink, 0.5, 5.5, -45) + '</defs>')
@@ -274,6 +276,13 @@ def build_svg(facts):
         e.append(f'<rect x="{x0+66}" y="{y}" width="{bw}" height="12" fill="{gold}" opacity="0.28"/>')
         e.append(f'<rect x="{x0+66}" y="{y}" width="{bw}" height="12" fill="none" stroke="{gold2}" stroke-width="0.5"/>')
         e.append(f'<text x="{x0+66+bw+8:.0f}" y="{y+9}" font-family="{MONO}" font-size="10.5" fill="{dim}">{c}</text>')
+    # Общее смысловое ядро: орбиты связывают, но не унифицируют самостоятельные миры.
+    e.append(f'<g transform="translate(738,234)" fill="none" stroke="{gold2}" opacity="0.62">')
+    e.append('<ellipse rx="128" ry="48" transform="rotate(-28)" stroke-width="1.0"/>')
+    e.append('<ellipse rx="128" ry="48" transform="rotate(32)" stroke-width="0.8"/>')
+    e.append('<ellipse rx="112" ry="78" transform="rotate(90)" stroke-width="0.55" stroke-dasharray="3 5"/>')
+    e.append('</g>')
+    e.append(f'<text x="738" y="112" text-anchor="middle" font-family="{MONO}" font-size="8.5" fill="{gold}" letter-spacing="2">ЕДИНОЕ СМЫСЛОВОЕ ЯДРО</text>')
     # медальон-человек=миф
     e.append(myth_figure(pal, 738, 234, 100))
     # три числа в кольцах-розетках (выше чипов топиков, без перекрытия)
