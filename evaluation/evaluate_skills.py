@@ -77,6 +77,20 @@ def benchmark_sha256(path: Path) -> str:
         digest.update(b'\\0')
     return digest.hexdigest()
 
+def benchmark_sha256(path: Path) -> str:
+    """Hash primary and optional extra benchmark shards with unambiguous boundaries."""
+    digest = hashlib.sha256()
+    for candidate in (path, path.with_name(path.stem + "_extra" + path.suffix)):
+        if candidate.exists():
+            name = candidate.name.encode("utf-8")
+            payload = candidate.read_bytes()
+            digest.update(len(name).to_bytes(4, "big"))
+            digest.update(name)
+            digest.update(len(payload).to_bytes(8, "big"))
+            digest.update(payload)
+    return digest.hexdigest()
+
+
 def load_benchmark(path: Path) -> list[dict]:
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     extra = path.with_name(path.stem + "_extra" + path.suffix)
@@ -164,7 +178,7 @@ def main() -> int:
     ap.add_argument("--base", required=True, help="exact base model ID or local path")
     ap.add_argument("--adapter", default=None, help="PEFT adapter path; omit for base baseline")
     ap.add_argument("--revision", required=True, help="immutable base-model revision (required for A/B comparability)")
-    ap.add_argument("--benchmark", default="evaluation/skills_benchmark_v1.jsonl")
+    ap.add_argument("--benchmark", default="evaluation/skills_benchmark_v2.jsonl")
     ap.add_argument("--system", default=None)
     ap.add_argument("--max-new-tokens", type=int, default=256)
     ap.add_argument("--max-samples", type=int, default=None)
@@ -184,6 +198,7 @@ def main() -> int:
         "adapter": args.adapter,
         "benchmark": args.benchmark,
         "benchmark_ids": [r["id"] for r in rows],
+        "benchmark_sha256": benchmark_sha256(ROOT / args.benchmark),
         "benchmark_sha256": benchmark_sha256(ROOT / args.benchmark),
         "decoding": {"do_sample": False, "max_new_tokens": args.max_new_tokens},
         "metric_note": "Lexical rubric-term coverage is a proxy, not a semantic or human quality score.",
