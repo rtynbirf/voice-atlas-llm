@@ -242,6 +242,10 @@ def main() -> int:
             trust_remote_code=True,
             revision=model_revision,
         )
+        if not bool(getattr(model, "is_loaded_in_4bit", False)):
+            raise RuntimeError(
+                "QLoRA requested but the loaded backbone does not report is_loaded_in_4bit=True"
+            )
         model = prepare_model_for_kbit_training(
             model,
             use_gradient_checkpointing=bool(cfg.get("gradient_checkpointing", False)),
@@ -294,6 +298,11 @@ def main() -> int:
                 print("[train] gradient checkpointing: legacy API")
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())
+    if trainable <= 0:
+        raise RuntimeError("no trainable adapter parameters were created")
+    if qlora_enabled and not any("lora_" in name and param.requires_grad
+                                 for name, param in model.named_parameters()):
+        raise RuntimeError("QLoRA loaded, but no trainable LoRA parameters were found")
     print(f"[train] LoRA trainable {trainable/1e6:.2f}M / total {total/1e6:.2f}M "
           f"({100*trainable/total:.2f}%)")
 
@@ -471,6 +480,14 @@ def main() -> int:
         versions["error"] = repr(e)
 
     checksums = {}
+    config_path = Path(args.config)
+    if not config_path.is_absolute():
+        config_path = ROOT / config_path
+    if config_path.is_file():
+        checksums["training_config"] = _sha256(config_path)
+    dataset_manifest = ROOT / "data/skills_v1/dataset_stats.json"
+    if dataset_manifest.is_file():
+        checksums["dataset_manifest"] = _sha256(dataset_manifest)
     for rel in (cfg["data"]["train"], cfg["data"]["val"]):
         p = ROOT / rel
         if p.exists():
@@ -481,9 +498,20 @@ def main() -> int:
             checksums[f"{out_dir.name}/{artifact_name}"] = _sha256(artifact_path)
 
     report = {
+        "run_status": "completed",
         "base_model": base_model,
         "base_model_revision": model_revision,
         "quantization": cfg.get("qlora", {"enabled": False}),
+        "qlora_verified_loaded_in_4bit": bool(
+            qlora_enabled and getattr(model.get_base_model(), "is_loaded_in_4bit", False)
+        ),
+        "cuda": ({
+            "available": torch.cuda.is_available(),
+            "device_name": torch.cuda.get_device_name(torch.cuda.current_device()),
+            "device_index": torch.cuda.current_device(),
+            "total_memory_bytes": torch.cuda.get_device_properties(
+                torch.cuda.current_device()).total_memory,
+        } if device == "cuda" else {"available": False}),
         "config": cfg,
         "device": device,
         "trainable_params": trainable,
