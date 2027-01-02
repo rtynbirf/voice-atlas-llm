@@ -64,3 +64,9 @@ def test_qlora_preflight_uses_selected_config_path():
     src = (ROOT / "scripts/run_init_llm_001_qlora.sh").read_text(encoding="utf-8")
     assert "export CONFIG" in src
     assert 'Path(os.environ["CONFIG"])' in src
+
+
+def test_resume_fingerprint_covers_trainer_code_and_system_prompt():
+    src = (ROOT / "training/train_lora.py").read_text(encoding="utf-8")
+    assert '"trainer_code_sha256": sha256_file(Path(__file__).resolve())' in src
+    assert '"system_prompt_sha256": sha256_file(ROOT / cfg["system_prompt_file"])' in src
