@@ -104,10 +104,13 @@ def resolve_system(args) -> str:
         saved_system = Path(args.adapter) / "system_prompt.txt"
         if saved_system.exists():
             return saved_system.read_text(encoding="utf-8")
-    default_system = ROOT / "data/curated/system_prompt.txt"
-    if default_system.exists():
-        return default_system.read_text(encoding="utf-8")
-    return "Отвечай точно, отделяй факты от предположений и явно обозначай неопределённость."
+    default_system = ROOT / "data/skills_v1/system_prompt.txt"
+    if not default_system.is_file():
+        raise FileNotFoundError(
+            f"INIT-LLM-001 system prompt is missing: {default_system}; "
+            "pass --system explicitly or restore the versioned training prompt"
+        )
+    return default_system.read_text(encoding="utf-8")
 
 
 def generate(args, rows: list[dict], system: str) -> list[dict]:
