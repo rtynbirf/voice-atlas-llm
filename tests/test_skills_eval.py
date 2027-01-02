@@ -31,7 +31,7 @@ def test_summary_reports_each_domain():
 
 
 def test_official_benchmark_is_held_out_and_unique():
-    rows = MODULE.load_benchmark(ROOT / "evaluation/skills_benchmark_v1.jsonl")
+    rows = MODULE.load_benchmark(ROOT / "evaluation/skills_benchmark_v2.jsonl")
     assert len(rows) >= 24
     assert len({row["id"] for row in rows}) == len(rows)
     assert all(row["split"] == "held_out" for row in rows)
@@ -54,3 +54,17 @@ def test_benchmark_versions_load_independently_and_have_distinct_protocols():
     assert len(v1) == 28
     assert len(v2) == 24
     assert MODULE.benchmark_protocol(Path("skills_benchmark_v1.jsonl")) != MODULE.benchmark_protocol(Path("skills_benchmark_v2.jsonl"))
+
+
+
+def test_benchmark_sha256_covers_extra_shard_and_content(tmp_path):
+    primary = tmp_path / "benchmark.jsonl"
+    extra = tmp_path / "benchmark_extra.jsonl"
+    primary.write_text(json.dumps({"id": "a"}) + chr(10), encoding="utf-8")
+    first = MODULE.benchmark_sha256(primary)
+    extra.write_text(json.dumps({"id": "b"}) + chr(10), encoding="utf-8")
+    second = MODULE.benchmark_sha256(primary)
+    assert first != second
+    extra.write_text(json.dumps({"id": "c"}) + chr(10), encoding="utf-8")
+    third = MODULE.benchmark_sha256(primary)
+    assert second != third
