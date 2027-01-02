@@ -3,7 +3,7 @@
 base_model: Qwen/Qwen2.5-0.5B-Instruct
 base_model_revision: 7ae557604adf67be50417f59c2c2f167def9a775
 output_dir: models/skills-qwen2.5-0.5b-v1
-system_prompt_file: data/curated/system_prompt.txt
+system_prompt_file: data/skills_v1/system_prompt.txt
 max_len: 1024
 allow_gpu: true
 bf16: true
