@@ -30,6 +30,8 @@ jobs:
           pytest tests/test_validate_skill_corpus.py tests/test_skills_eval.py tests/test_skills_qlora_config.py tests/test_export_adapter_gguf.py tests/test_compare_skill_reports.py -v
       - name: Build dataset
         run: python data/build_dataset.py
+      - name: Build dataset with skill seed (held-out benchmark excluded)
+        run: python data/build_dataset.py --include-skills --out-dir data/dataset_skills
       - name: Unit tests
         run: pytest tests/ -v
       - name: "П56 — реестр голосов: детерминизм + линт + негативный selftest"
