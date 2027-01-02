@@ -31,6 +31,7 @@ from torch.utils.data import DataLoader, Dataset
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from training.prompt_format import build_training_pair  # noqa: E402
+from training.accumulation import accumulation_plan, accumulation_window_size  # noqa: E402
 
 
 def set_seed(seed: int) -> None:
@@ -315,7 +316,8 @@ def main() -> int:
                             collate_fn=coll)
     print(f"[train] examples: train={len(train_ds)} val={len(val_ds)}")
 
-    steps_per_epoch = math.ceil(len(train_loader) / tcfg["grad_accum"])
+    micro_batches_per_epoch, steps_per_epoch = accumulation_plan(
+        len(train_ds), tcfg["batch_size"], tcfg["grad_accum"])
     total_steps = steps_per_epoch * tcfg["epochs"]
     warmup = max(1, int(total_steps * tcfg.get("warmup_frac", 0.06)))
     optimizer = torch.optim.AdamW(
@@ -386,13 +388,22 @@ def main() -> int:
         perm = torch.randperm(len(train_ds), generator=gdata).tolist()
         n = len(perm)
         i = start_bidx if epoch == start_epoch else 0
+        batch_size = tcfg["batch_size"]
+        grad_accum = tcfg["grad_accum"]
+        if i % batch_size != 0 and i != n:
+            raise RuntimeError("resume cursor is not aligned to batch_size")
+        micro_idx = i // batch_size
         while i < n:
-            batch = coll([train_ds[perm[i]]])
-            i += 1
-            loss = masked_lm_loss(model, batch, device) / tcfg["grad_accum"]
+            batch_rows = [train_ds[j] for j in perm[i:i + batch_size]]
+            batch = coll(batch_rows)
+            i += len(batch_rows)
+            window_size = accumulation_window_size(
+                micro_idx, micro_batches_per_epoch, grad_accum)
+            loss = masked_lm_loss(model, batch, device) / window_size
             loss.backward()
             running += loss.item()
-            if i % tcfg["grad_accum"] == 0 or i == n:
+            micro_idx += 1
+            if micro_idx % grad_accum == 0 or micro_idx == micro_batches_per_epoch:
                 torch.nn.utils.clip_grad_norm_(
                     [p for p in model.parameters() if p.requires_grad],
                     tcfg.get("max_grad_norm", 1.0))

@@ -20,6 +20,7 @@ on:
       - "tests/test_export_adapter_gguf.py"
       - "tests/test_compare_skill_reports.py"
       - "tests/test_evaluate_skills_cli.py"
+      - "tests/test_train_lora_steps.py"
       - ".github/workflows/init-llm-001.yml"
   push:
     branches: [feat/init-llm-001-skill-distillation]
@@ -54,4 +55,5 @@ jobs:
             tests/test_export_adapter_gguf.py \
             tests/test_compare_skill_reports.py \
             tests/test_evaluate_skills_cli.py \
+            tests/test_train_lora_steps.py \
             -v
