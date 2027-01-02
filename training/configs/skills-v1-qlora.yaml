@@ -1,0 +1,34 @@
+# True multi-domain INIT-LLM-001 QLoRA (NF4). Requires CUDA + local/remote instruct base.
+# Benchmark is intentionally not referenced by the training config.
+base_model: Qwen/Qwen2.5-0.5B-Instruct
+base_model_revision: 7ae557604adf67be50417f59c2c2f167def9a775
+output_dir: models/skills-qwen2.5-0.5b-v1
+system_prompt_file: data/skills_v1/system_prompt.txt
+max_len: 1024
+allow_gpu: true
+bf16: true
+gradient_checkpointing: true
+seed: 42
+load_dtype_cpu: bfloat16
+qlora:
+  enabled: true
+  quant_type: nf4
+  double_quant: true
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+data:
+  train: data/skills_v1/train.jsonl
+  val: data/skills_v1/val.jsonl
+  drop_long: true
+training:
+  epochs: 3
+  batch_size: 1
+  grad_accum: 8
+  lr: 0.0002
+  weight_decay: 0.01
+  warmup_frac: 0.06
+  log_every: 5
+  max_grad_norm: 1.0

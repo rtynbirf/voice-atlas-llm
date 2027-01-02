@@ -31,6 +31,7 @@ from torch.utils.data import DataLoader, Dataset
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from training.prompt_format import build_training_pair  # noqa: E402
+from training.accumulation import accumulation_plan, accumulation_window_size  # noqa: E402
 
 
 def set_seed(seed: int) -> None:
@@ -43,6 +44,14 @@ def set_seed(seed: int) -> None:
 def load_jsonl(path: Path) -> list[dict]:
     with path.open(encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 class SFTDataset(Dataset):
@@ -200,21 +209,70 @@ def main() -> int:
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from peft import LoraConfig, get_peft_model
 
+    qcfg = cfg.get("qlora", {})
+    qlora_enabled = bool(qcfg.get("enabled", False))
+    if qlora_enabled and device != "cuda":
+        raise RuntimeError("QLoRA requires CUDA; use a non-QLoRA smoke config for CPU pipeline checks")
+    if qlora_enabled:
+        try:
+            from transformers import BitsAndBytesConfig
+            from peft import prepare_model_for_kbit_training
+        except ImportError as exc:
+            raise RuntimeError(
+                "QLoRA dependencies missing: install requirements-ml.txt including bitsandbytes"
+            ) from exc
+
     base_model = cfg["base_model"]
     print(f"[train] tokenizer: {base_model}")
-    tokenizer = AutoTokenizer.from_pretrained(base_model, trust_remote_code=True)
+    model_revision = cfg.get("base_model_revision")
+    if model_revision:
+        print(f"[train] base revision: {model_revision}")
+    tokenizer = AutoTokenizer.from_pretrained(
+        base_model, trust_remote_code=True, revision=model_revision
+    )
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
 
     print(f"[train] model: {base_model}")
     dtype = torch.bfloat16 if bf16 else torch.float32
-    # CPU-proof режим: грузим веса в bfloat16, чтобы уложиться в малую RAM.
-    if device == "cpu" and cfg.get("load_dtype_cpu", "float32") == "bfloat16":
-        dtype = torch.bfloat16
-        print("[train] CPU: веса в bfloat16 (экономия RAM)")
-    model = AutoModelForCausalLM.from_pretrained(
-        base_model, torch_dtype=dtype, trust_remote_code=True)
-    model.to(device)
+    if qlora_enabled:
+        compute_dtype = torch.bfloat16 if bf16 else torch.float16
+        quant_config = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type=qcfg.get("quant_type", "nf4"),
+            bnb_4bit_use_double_quant=bool(qcfg.get("double_quant", True)),
+            bnb_4bit_compute_dtype=compute_dtype,
+        )
+        model = AutoModelForCausalLM.from_pretrained(
+            base_model,
+            quantization_config=quant_config,
+            device_map={"": torch.cuda.current_device()},
+            trust_remote_code=True,
+            revision=model_revision,
+        )
+        if not bool(getattr(model, "is_loaded_in_4bit", False)):
+            raise RuntimeError(
+                "QLoRA requested but the loaded backbone does not report is_loaded_in_4bit=True"
+            )
+        model = prepare_model_for_kbit_training(
+            model,
+            use_gradient_checkpointing=bool(cfg.get("gradient_checkpointing", False)),
+            gradient_checkpointing_kwargs={"use_reentrant": False},
+        )
+        model.config.use_cache = False
+        print(
+            f"[train] QLoRA: 4-bit {qcfg.get('quant_type', 'nf4')} "
+            f"double_quant={bool(qcfg.get('double_quant', True))} "
+            f"compute_dtype={compute_dtype}"
+        )
+    else:
+        # CPU-proof режим и обычный LoRA: веса остаются BF16/FP32.
+        if device == "cpu" and cfg.get("load_dtype_cpu", "float32") == "bfloat16":
+            dtype = torch.bfloat16
+            print("[train] CPU: веса в bfloat16 (экономия RAM)")
+        model = AutoModelForCausalLM.from_pretrained(
+            base_model, torch_dtype=dtype, trust_remote_code=True, revision=model_revision)
+        model.to(device)
 
     lora_cfg = LoraConfig(
         r=cfg["lora"]["r"],
@@ -232,24 +290,50 @@ def main() -> int:
               "(шум на эмбеддингах, только train)")
     model.train()
     if cfg.get("gradient_checkpointing", False):
-        # Явно use_reentrant=False: при reentrant-варианте чекпоинтинг с
-        # замороженными эмбеддингами (LoRA не трогает embed_tokens) разрывает
-        # градиентный поток — лосс не падает. False-вариант градиенты сохраняет.
-        try:
-            model.gradient_checkpointing_enable(
-                gradient_checkpointing_kwargs={"use_reentrant": False})
-            print("[train] gradient checkpointing: use_reentrant=False")
-        except TypeError:
-            model.enable_gradient_checkpointing()
-            print("[train] gradient checkpointing: legacy API")
+        if qlora_enabled:
+            # prepare_model_for_kbit_training уже включил checkpointing и input grads.
+            print("[train] gradient checkpointing: enabled by PEFT k-bit preparation")
+        else:
+            # Явно use_reentrant=False: при reentrant-варианте чекпоинтинг с
+            # замороженными эмбеддингами (LoRA не трогает embed_tokens) разрывает
+            # градиентный поток — лосс не падает. False-вариант градиенты сохраняет.
+            try:
+                model.gradient_checkpointing_enable(
+                    gradient_checkpointing_kwargs={"use_reentrant": False})
+                print("[train] gradient checkpointing: use_reentrant=False")
+            except TypeError:
+                model.enable_gradient_checkpointing()
+                print("[train] gradient checkpointing: legacy API")
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())
+    if trainable <= 0:
+        raise RuntimeError("no trainable adapter parameters were created")
+    if qlora_enabled and not any("lora_" in name and param.requires_grad
+                                 for name, param in model.named_parameters()):
+        raise RuntimeError("QLoRA loaded, but no trainable LoRA parameters were found")
     print(f"[train] LoRA trainable {trainable/1e6:.2f}M / total {total/1e6:.2f}M "
           f"({100*trainable/total:.2f}%)")
 
     system = (ROOT / cfg["system_prompt_file"]).read_text(encoding="utf-8")
     train_rows = load_jsonl(ROOT / cfg["data"]["train"])
     val_rows = load_jsonl(ROOT / cfg["data"]["val"])
+    config_path = Path(args.config)
+    if not config_path.is_absolute():
+        config_path = ROOT / config_path
+    run_fingerprint_payload = {
+        "config_sha256": sha256_file(config_path),
+        "trainer_code_sha256": sha256_file(Path(__file__).resolve()),
+        "system_prompt_sha256": sha256_file(ROOT / cfg["system_prompt_file"]),
+        "train_sha256": sha256_file(ROOT / cfg["data"]["train"]),
+        "val_sha256": sha256_file(ROOT / cfg["data"]["val"]),
+        "base_model": base_model,
+        "base_model_revision": model_revision,
+        "seed": cfg.get("seed", 42),
+        "limit": args.limit,
+    }
+    run_fingerprint = hashlib.sha256(
+        json.dumps(run_fingerprint_payload, sort_keys=True).encode("utf-8")
+    ).hexdigest()
     if args.limit:
         train_rows = train_rows[: args.limit]
         val_rows = val_rows[: max(1, args.limit // 8)]
@@ -266,7 +350,8 @@ def main() -> int:
                             collate_fn=coll)
     print(f"[train] examples: train={len(train_ds)} val={len(val_ds)}")
 
-    steps_per_epoch = math.ceil(len(train_loader) / tcfg["grad_accum"])
+    micro_batches_per_epoch, steps_per_epoch = accumulation_plan(
+        len(train_ds), tcfg["batch_size"], tcfg["grad_accum"])
     total_steps = steps_per_epoch * tcfg["epochs"]
     warmup = max(1, int(total_steps * tcfg.get("warmup_frac", 0.06)))
     optimizer = torch.optim.AdamW(
@@ -298,12 +383,15 @@ def main() -> int:
             "optimizer": optimizer.state_dict(),
             "scheduler": scheduler.state_dict(),
             "torch_rng": torch.get_rng_state(),
+            "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
             "py_rng": random.getstate(),
             "gstep": gstep, "running": running,
             "epoch": epoch, "bidx": bidx,
             "history": history,
             "grads": grads,
             "elapsed_sec": history.get("elapsed_sec", 0.0) + (time.time() - t0),
+            "run_fingerprint": run_fingerprint,
+            "run_fingerprint_payload": run_fingerprint_payload,
         }, tmp)
         os.replace(tmp, out_dir / "resume_state.pt")  # атомарно: килл не портит файл
 
@@ -311,6 +399,11 @@ def main() -> int:
         rs_path = out_dir / "resume_state.pt"
         if rs_path.exists():
             rs = torch.load(rs_path, map_location="cpu", weights_only=False)
+            if rs.get("run_fingerprint") != run_fingerprint:
+                raise RuntimeError(
+                    "resume checkpoint provenance mismatch: config, train/val data, "
+                    "base model revision, seed, or limit changed; refusing unsafe resume"
+                )
             model.load_state_dict(rs["lora"], strict=False)
             optimizer.load_state_dict(rs["optimizer"])
             scheduler.load_state_dict(rs["scheduler"])
@@ -319,6 +412,8 @@ def main() -> int:
                 if n in named and named[n].requires_grad:
                     named[n].grad = g.clone()
             torch.set_rng_state(rs["torch_rng"])
+            if torch.cuda.is_available() and rs.get("cuda_rng") is not None:
+                torch.cuda.set_rng_state_all(rs["cuda_rng"])
             random.setstate(rs["py_rng"])
             gstep, running = rs["gstep"], rs["running"]
             start_epoch, start_bidx = rs["epoch"], rs["bidx"]
@@ -337,13 +432,22 @@ def main() -> int:
         perm = torch.randperm(len(train_ds), generator=gdata).tolist()
         n = len(perm)
         i = start_bidx if epoch == start_epoch else 0
+        batch_size = tcfg["batch_size"]
+        grad_accum = tcfg["grad_accum"]
+        if i % batch_size != 0 and i != n:
+            raise RuntimeError("resume cursor is not aligned to batch_size")
+        micro_idx = i // batch_size
         while i < n:
-            batch = coll([train_ds[perm[i]]])
-            i += 1
-            loss = masked_lm_loss(model, batch, device) / tcfg["grad_accum"]
+            batch_rows = [train_ds[j] for j in perm[i:i + batch_size]]
+            batch = coll(batch_rows)
+            i += len(batch_rows)
+            window_size = accumulation_window_size(
+                micro_idx, micro_batches_per_epoch, grad_accum)
+            loss = masked_lm_loss(model, batch, device) / window_size
             loss.backward()
             running += loss.item()
-            if i % tcfg["grad_accum"] == 0 or i == n:
+            micro_idx += 1
+            if micro_idx % grad_accum == 0 or micro_idx == micro_batches_per_epoch:
                 torch.nn.utils.clip_grad_norm_(
                     [p for p in model.parameters() if p.requires_grad],
                     tcfg.get("max_grad_norm", 1.0))
@@ -404,20 +508,47 @@ def main() -> int:
             "transformers": transformers.__version__,
             "peft": peft.__version__,
         })
+        if qlora_enabled:
+            import bitsandbytes
+            versions["bitsandbytes"] = getattr(bitsandbytes, "__version__", "unknown")
     except Exception as e:  # версии не должны ронять отчёт
         versions["error"] = repr(e)
 
     checksums = {}
+    config_path = Path(args.config)
+    if not config_path.is_absolute():
+        config_path = ROOT / config_path
+    if config_path.is_file():
+        checksums["training_config"] = _sha256(config_path)
+    dataset_manifest = ROOT / "data/skills_v1/dataset_stats.json"
+    if dataset_manifest.is_file():
+        checksums["dataset_manifest"] = _sha256(dataset_manifest)
     for rel in (cfg["data"]["train"], cfg["data"]["val"]):
         p = ROOT / rel
         if p.exists():
             checksums[rel] = _sha256(p)
-    adapter_file = out_dir / "adapter_model.safetensors"
-    if adapter_file.exists():
-        checksums[f"{out_dir.name}/adapter_model.safetensors"] = _sha256(adapter_file)
+    for artifact_name in ("adapter_model.safetensors", "adapter_config.json", "system_prompt.txt"):
+        artifact_path = out_dir / artifact_name
+        if artifact_path.is_file():
+            checksums[f"{out_dir.name}/{artifact_name}"] = _sha256(artifact_path)
 
     report = {
+        "run_status": "completed",
         "base_model": base_model,
+        "base_model_revision": model_revision,
+        "run_fingerprint": run_fingerprint,
+        "run_fingerprint_payload": run_fingerprint_payload,
+        "quantization": cfg.get("qlora", {"enabled": False}),
+        "qlora_verified_loaded_in_4bit": bool(
+            qlora_enabled and getattr(model.get_base_model(), "is_loaded_in_4bit", False)
+        ),
+        "cuda": ({
+            "available": torch.cuda.is_available(),
+            "device_name": torch.cuda.get_device_name(torch.cuda.current_device()),
+            "device_index": torch.cuda.current_device(),
+            "total_memory_bytes": torch.cuda.get_device_properties(
+                torch.cuda.current_device()).total_memory,
+        } if device == "cuda" else {"available": False}),
         "config": cfg,
         "device": device,
         "trainable_params": trainable,

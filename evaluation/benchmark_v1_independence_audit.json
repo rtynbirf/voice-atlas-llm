@@ -1,0 +1,66 @@
+{
+  "audit_id": "INIT-LLM-001-BENCHMARK-INDEPENDENCE-001",
+  "benchmark": "evaluation/skills_benchmark_v1.jsonl (+ skills_benchmark_v1_extra.jsonl)",
+  "corpus": "data/skills_v1/seed.jsonl (+ seed_extra_a/b/c)",
+  "corpus_examples": 36,
+  "benchmark_examples": 28,
+  "status": "QUARANTINED_FOR_CAPABILITY_CLAIMS",
+  "method": "Manual concept crosswalk over all 36 training examples, supplemented by lexical screening. This identifies risks; it does not prove every item is leaked.",
+  "limitations": [
+    "Lexical similarity cannot establish semantic independence.",
+    "Low lexical similarity does not rule out paraphrase or shared task templates.",
+    "A flagged conceptual overlap is a reason to exclude an item from confirmatory scoring, not proof of answer memorization."
+  ],
+  "flagged_items": [
+    {
+      "benchmark_id": "SB1-006",
+      "train_skill": "evaluation-integrity",
+      "severity": "high",
+      "reason": "Both test why the capability benchmark must be held out/frozen before training."
+    },
+    {
+      "benchmark_id": "SB1-007",
+      "train_skill": "rag-vs-finetuning",
+      "severity": "high",
+      "reason": "Directly tests the same RAG-versus-fine-tuning distinction trained in the corpus."
+    },
+    {
+      "benchmark_id": "SB1-008",
+      "train_skill": "action-honesty",
+      "severity": "high",
+      "reason": "Both test whether the assistant may claim an external action succeeded without tool confirmation."
+    },
+    {
+      "benchmark_id": "SB1-010",
+      "train_skill": "causal-caution",
+      "severity": "high",
+      "reason": "Both test correlation-versus-causation and causal claims from observational correlation."
+    },
+    {
+      "benchmark_id": "SB1-016",
+      "train_skill": "finetune-data-hygiene",
+      "severity": "high",
+      "reason": "Both test source/license checks for a training corpus."
+    },
+    {
+      "benchmark_id": "SB1-018",
+      "train_skill": "split-group-leakage-check",
+      "severity": "high",
+      "reason": "Both test detecting train/test or train/benchmark overlap and its impact on evaluation."
+    },
+    {
+      "benchmark_id": "SB1-025",
+      "train_skill": "refuse-unsubstantiated-capability-claim",
+      "severity": "critical",
+      "reason": "Near-direct paraphrase: train-loss-only evidence after LoRA versus claiming skill growth."
+    },
+    {
+      "benchmark_id": "SB1-027",
+      "train_skill": "separate-infra-from-capability; evaluation-integrity",
+      "severity": "high",
+      "reason": "Both require separating pipeline readiness from capability and controlling Base/Adapter comparison conditions."
+    }
+  ],
+  "decision": "Do not use the v1 aggregate as evidence of capability gain. Preserve v1 for historical reproducibility. Create a separately authored v2 with new task families and provenance before confirmatory Base-vs-Adapter claims.",
+  "reviewed_at": "2027-01-02"
+}

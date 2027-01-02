@@ -1,0 +1,22 @@
+{
+  "protocol": "skills-benchmark-v1-base-vs-adapter",
+  "claim": "pipeline_ok_only",
+  "not_claimed": [
+    "capability_gain",
+    "production_readiness"
+  ],
+  "base": {
+    "model": "sshleifer/tiny-gpt2",
+    "adapter": null,
+    "n": 24,
+    "mean_rubric_term_coverage": 0.0
+  },
+  "adapter_run": {
+    "model": "sshleifer/tiny-gpt2",
+    "adapter": "models/skills-v1-smoke",
+    "n": 24,
+    "mean_rubric_term_coverage": 0.0
+  },
+  "delta_mean_rubric_term_coverage": 0.0,
+  "metric_note": "Lexical proxy on tiny-gpt2; both near-zero is expected and does not prove skill learning."
+}

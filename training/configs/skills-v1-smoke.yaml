@@ -1,0 +1,28 @@
+# Smoke config for skills_v1 corpus wiring (pipeline check, not quality claims).
+# Uses tiny-gpt2 on CPU; does not prove capability gains on skills_benchmark_v1.
+base_model: sshleifer/tiny-gpt2
+output_dir: models/skills-v1-smoke
+system_prompt_file: data/curated/system_prompt.txt
+max_len: 1024
+allow_gpu: true
+bf16: true
+gradient_checkpointing: false
+seed: 42
+lora:
+  r: 4
+  alpha: 8
+  dropout: 0.05
+  target_modules: ["c_attn"]
+data:
+  train: data/skills_v1/train.jsonl
+  val: data/skills_v1/val.jsonl
+  drop_long: true
+training:
+  epochs: 1
+  batch_size: 2
+  grad_accum: 1
+  lr: 0.0003
+  weight_decay: 0.0
+  warmup_frac: 0.05
+  log_every: 5
+  max_grad_norm: 1.0

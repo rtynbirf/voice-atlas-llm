@@ -1,0 +1,70 @@
+# Dedicated, always-enabled gate for INIT-LLM-001 skill corpus / eval / QLoRA config.
+# The repo CI workflow may be disabled_manually; this file keeps the evidence path green.
+name: INIT-LLM-001
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "data/skills_v1/**"
+      - "data/build_dataset.py"
+      - "tests/test_dataset.py"
+      - "evaluation/**"
+      - "scripts/validate_skill_corpus.py"
+      - "scripts/build_skills_dataset.py"
+      - "scripts/run_init_llm_001_qlora.sh"
+      - "scripts/audit_skill_leakage.py"
+      - "scripts/export_adapter_gguf.py"
+      - "training/**"
+      - "conftest.py"
+      - "tests/test_validate_skill_corpus.py"
+      - "tests/test_skills_eval.py"
+      - "tests/test_skills_qlora_config.py"
+      - "tests/test_qlora_requires_cuda.py"
+      - "tests/test_export_adapter_gguf.py"
+      - "tests/test_compare_skill_reports.py"
+      - "tests/test_evaluate_skills_cli.py"
+      - "tests/test_audit_skill_leakage.py"
+      - "tests/test_train_lora_steps.py"
+      - ".github/workflows/init-llm-001.yml"
+  push:
+    branches: [feat/init-llm-001-skill-distillation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  skill-corpus-and-gates:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install test deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest pyyaml
+      - name: Validate skill corpus
+        run: |
+          python scripts/validate_skill_corpus.py
+          python scripts/build_skills_dataset.py
+          python data/build_dataset.py --include-skills --out-dir data/dataset_skills
+          python scripts/audit_skill_leakage.py --benchmark evaluation/skills_benchmark_v2.jsonl --threshold 0.25
+      - name: Unit gates
+        run: |
+          PYTHONPATH=. python -m pytest \
+            tests/test_validate_skill_corpus.py \
+            tests/test_skills_eval.py \
+            tests/test_skills_qlora_config.py \
+            tests/test_qlora_requires_cuda.py \
+            tests/test_export_adapter_gguf.py \
+            tests/test_compare_skill_reports.py \
+            tests/test_evaluate_skills_cli.py \
+            tests/test_audit_skill_leakage.py \
+            tests/test_train_lora_steps.py \
+            tests/test_dataset.py \
+            -v

@@ -1,0 +1,212 @@
+{
+  "evidence_id": "INIT-LLM-001-BENCHMARK-V2-LEXICAL-AUDIT-001",
+  "repository": "rtynbirf/voice-atlas-llm",
+  "head_sha": "40f95dfd77d0cd29adee8a27ed2011833596343f",
+  "workflow_run_id": 53255212203,
+  "job_id": 164921397149,
+  "generated_by": "scripts/audit_skill_leakage.py --benchmark evaluation/skills_benchmark_v2.jsonl --threshold 0.25",
+  "audit": {
+    "protocol": "skill-leakage-token-coverage-v1",
+    "threshold": 0.25,
+    "train_n": 36,
+    "benchmark_n": 32,
+    "failures": [],
+    "max_coverage": 0.1875,
+    "findings": [
+      {
+        "id": "SB2-013",
+        "domain": "programming",
+        "max_token_coverage": 0.1875,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-006",
+        "domain": "machine-learning",
+        "max_token_coverage": 0.1667,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-027",
+        "domain": "machine-learning",
+        "max_token_coverage": 0.1613,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-022",
+        "domain": "software-engineering",
+        "max_token_coverage": 0.1579,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-B24",
+        "domain": "tool-use",
+        "max_token_coverage": 0.1429,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-028",
+        "domain": "epistemics",
+        "max_token_coverage": 0.1333,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-012",
+        "domain": "machine-learning",
+        "max_token_coverage": 0.129,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-002",
+        "domain": "epistemics",
+        "max_token_coverage": 0.125,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-009",
+        "domain": "tool-use",
+        "max_token_coverage": 0.125,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-015",
+        "domain": "data-analysis",
+        "max_token_coverage": 0.1176,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-B23",
+        "domain": "research",
+        "max_token_coverage": 0.1154,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-004",
+        "domain": "mathematics",
+        "max_token_coverage": 0.1111,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-026",
+        "domain": "programming",
+        "max_token_coverage": 0.1111,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-021",
+        "domain": "machine-learning",
+        "max_token_coverage": 0.1071,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-B22",
+        "domain": "software-engineering",
+        "max_token_coverage": 0.1071,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-025",
+        "domain": "epistemics",
+        "max_token_coverage": 0.1071,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-008",
+        "domain": "research",
+        "max_token_coverage": 0.1053,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-023",
+        "domain": "programming",
+        "max_token_coverage": 0.1053,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-B21",
+        "domain": "data-analysis",
+        "max_token_coverage": 0.0968,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-024",
+        "domain": "tool-use",
+        "max_token_coverage": 0.0952,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-003",
+        "domain": "software-engineering",
+        "max_token_coverage": 0.0909,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-011",
+        "domain": "epistemics",
+        "max_token_coverage": 0.087,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-020",
+        "domain": "epistemics",
+        "max_token_coverage": 0.0833,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-007",
+        "domain": "machine-learning",
+        "max_token_coverage": 0.0741,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-016",
+        "domain": "research",
+        "max_token_coverage": 0.0645,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-018",
+        "domain": "mathematics",
+        "max_token_coverage": 0.0625,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-010",
+        "domain": "reasoning",
+        "max_token_coverage": 0.0556,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-019",
+        "domain": "reasoning",
+        "max_token_coverage": 0.0526,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-014",
+        "domain": "software-engineering",
+        "max_token_coverage": 0.0476,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-017",
+        "domain": "tool-use",
+        "max_token_coverage": 0.0476,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-001",
+        "domain": "reasoning",
+        "max_token_coverage": 0.0417,
+        "fails_threshold": false
+      },
+      {
+        "id": "SB2-005",
+        "domain": "programming",
+        "max_token_coverage": 0.0357,
+        "fails_threshold": false
+      }
+    ],
+    "status": "PASS",
+    "metric_note": "Lexical coverage vs one train row; not semantic independence."
+  }
+}

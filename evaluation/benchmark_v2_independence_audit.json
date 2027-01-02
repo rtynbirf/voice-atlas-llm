@@ -1,0 +1,46 @@
+{
+  "audit_id": "INIT-LLM-001-BENCHMARK-V2-INDEPENDENCE-002",
+  "benchmark": "evaluation/skills_benchmark_v2.jsonl (+ _extra)",
+  "benchmark_examples": 32,
+  "training_corpus_examples": 36,
+  "status": "CANDIDATE_ONLY_PENDING_BLIND_ADJUDICATION",
+  "method": "Manual conceptual crosswalk of all 32 benchmark tasks against all 36 training instructions, plus exact-prompt and lexical Jaccard screening. Thirteen previously flagged tasks were rewritten and screened again.",
+  "lexical_screen": {
+    "metric": "prompt-vs-train-instruction token Jaccard",
+    "minimum_shared_tokens": 3,
+    "threshold": 0.25,
+    "candidate_pairs": 0
+  },
+  "replaced_items": [
+    "SB2-002",
+    "SB2-003",
+    "SB2-006",
+    "SB2-007",
+    "SB2-009",
+    "SB2-012",
+    "SB2-016",
+    "SB2-021",
+    "SB2-B21",
+    "SB2-B23",
+    "SB2-B24",
+    "SB2-026",
+    "SB2-028"
+  ],
+  "limitations": [
+    "Lexical similarity is not semantic equivalence.",
+    "Editorial review is not an independent blind adjudication.",
+    "Response-level leakage and construct validity remain untested."
+  ],
+  "decision": "Do not use as confirmatory capability evidence until blind adjudication and response-level review are complete. Preserve v1 as historical and freeze v2 content hash before Base/Adapter runs.",
+  "reviewed_at": "2027-01-02",
+  "token_coverage_screen": {
+    "metric": "max token coverage of benchmark prompt+rubric against one train instruction+output",
+    "threshold": 0.25,
+    "observed_max": 0.1875,
+    "failures": 0,
+    "train_examples": 36,
+    "benchmark_tasks": 32,
+    "evidence_file": "evaluation/reports/benchmark_v2_lexical_leakage_40f95df.json",
+    "evidence_head_sha": "40f95dfd77d0cd29adee8a27ed2011833596343f"
+  }
+}

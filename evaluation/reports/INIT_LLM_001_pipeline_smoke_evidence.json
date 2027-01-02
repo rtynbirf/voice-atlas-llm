@@ -1,0 +1,30 @@
+{
+  "protocol": "init-llm-001-pipeline-smoke",
+  "claim": "pipeline_ok_only",
+  "not_claimed": [
+    "capability_gain",
+    "qlora_weights",
+    "singulyar_runtime"
+  ],
+  "timestamp_utc": "2027-01-01T23:04:29.212530+00:00",
+  "base_model": "sshleifer/tiny-gpt2",
+  "base_revision": "5f91d94bd9cd7190a9f3216ff93cd1dd95f2c7be",
+  "system_prompt_sha256": "27194ab825666689851436988780ab1fd1294caf0f3b95b89146769ef3e04fc6",
+  "decoding": {
+    "do_sample": false,
+    "max_new_tokens": 16
+  },
+  "n_benchmark_items": 12,
+  "note": "Subset n=12 for sandbox time; full held-out is 24. tiny-gpt2 expected near-zero coverage.",
+  "aggregate": {
+    "base": 0.0,
+    "fine_tuned": 0.0,
+    "delta": 0.0
+  },
+  "train": {
+    "config": "training/configs/skills-v1-smoke.yaml",
+    "adapter_dir": "models/skills-v1-smoke",
+    "train_examples": 24,
+    "val_examples": 6
+  }
+}
