@@ -12,6 +12,7 @@ on:
       - "evaluation/**"
       - "scripts/validate_skill_corpus.py"
       - "scripts/build_skills_dataset.py"
+      - "scripts/run_init_llm_001_qlora.sh"
       - "scripts/audit_skill_leakage.py"
       - "scripts/export_adapter_gguf.py"
       - "training/**"
