@@ -12,8 +12,8 @@ on:
       - "scripts/build_skills_dataset.py"
       - "scripts/audit_skill_leakage.py"
       - "scripts/export_adapter_gguf.py"
-      - "training/configs/skills-v1-*.yaml"
-      - "training/train_lora.py"
+      - "training/**"
+      - "conftest.py"
       - "tests/test_validate_skill_corpus.py"
       - "tests/test_skills_eval.py"
       - "tests/test_skills_qlora_config.py"
@@ -50,7 +50,7 @@ jobs:
           python scripts/audit_skill_leakage.py --benchmark evaluation/skills_benchmark_v2.jsonl --threshold 0.25
       - name: Unit gates
         run: |
-          pytest \
+          PYTHONPATH=. python -m pytest \
             tests/test_validate_skill_corpus.py \
             tests/test_skills_eval.py \
             tests/test_skills_qlora_config.py \
