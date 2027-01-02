@@ -155,10 +155,46 @@ def generate_glossary_qa() -> list[dict]:
     return samples
 
 
+def load_skill_seed(path: Path | None = None) -> list[dict]:
+    """Загружает все shard-файлы skills_v1; явный path ограничивает чтение одним файлом."""
+    default_dir = ROOT / "data" / "skills_v1"
+    paths = [path] if path is not None else sorted(default_dir.glob("seed*.jsonl"))
+    samples = []
+    for shard in paths:
+        with shard.open(encoding="utf-8") as f:
+            for line_no, line in enumerate(f, 1):
+                if not line.strip():
+                    continue
+                try:
+                    row = json.loads(line)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(f"{shard}:{line_no}: битый JSON — {exc}") from exc
+                if not isinstance(row, dict):
+                    raise ValueError(f"{shard}:{line_no}: запись должна быть JSON object")
+                meta = row.get("meta")
+                if not isinstance(meta, dict):
+                    raise ValueError(f"{shard}:{line_no}: meta должна быть объектом")
+                required = ("domain", "skill", "source", "split_group")
+                missing = [key for key in required if not str(meta.get(key, "")).strip()]
+                if missing:
+                    raise ValueError(
+                        f"{shard}:{line_no}: отсутствуют meta-поля: {', '.join(missing)}")
+                if not isinstance(row.get("instruction"), str) or not isinstance(row.get("output"), str):
+                    raise ValueError(f"{shard}:{line_no}: instruction/output должны быть строками")
+                samples.append({
+                    "instruction": row["instruction"],
+                    "output": row["output"],
+                    "meta": dict(meta, dataset_family="skills_v1", seed_shard=shard.name),
+                })
+    if not samples:
+        raise ValueError("skills_v1 seed corpus is empty")
+    return samples
+
+
 def group_key(s: dict) -> str:
-    """Группа антиутечки: глава, если известна, иначе файл-источник."""
+    """Группа антиутечки: явная группа задачи, затем глава или источник."""
     m = s.get("meta", {})
-    return str(m.get("chapter") or m.get("source") or "?")
+    return str(m.get("split_group") or m.get("chapter") or m.get("source") or "?")
 
 
 def split_by_group(ok: list[dict], val_frac: float,
@@ -221,6 +257,8 @@ def main() -> int:
     ap.add_argument("--auto", choices=("glossary", "full"), default="full",
                     help="glossary: только глоссарий (воспроизведение v1); "
                          "full: глоссарий + таблицы/законы/термины (волна «Гибрид»)")
+    ap.add_argument("--include-skills", action="store_true",
+                    help="добавить data/skills_v1/seed.jsonl с сохранением групп антиутечки")
     ap.add_argument("--v3", action="store_true",
                     help="корпус v3 (MODEL_CARD §3): процедурные QA + кэп "
                          "table_qa 30% + парафразы; вал заморожен = вале-30 v2")
@@ -228,12 +266,16 @@ def main() -> int:
                     help="каталог вывода (v3 использует data/dataset_v3)")
     args = ap.parse_args()
 
+    if args.v3 and args.include_skills:
+        ap.error("--include-skills пока несовместим с замороженным v3 split")
+
     curated = load_curated()
     auto = generate_glossary_qa()
+    skill_seed = load_skill_seed() if args.include_skills else []
     extra: dict[str, list] = {}
     if args.auto == "full":
         extra = auto_qa.extract_all(ATLAS_DIR, v3=args.v3)
-    all_samples = curated + auto + [s for part in extra.values() for s in part]
+    all_samples = curated + auto + [s for part in extra.values() for s in part] + skill_seed
 
     ok, warns = validate(all_samples)
     for w in warns:
@@ -333,9 +375,9 @@ def main() -> int:
     for t in twins:
         print(f"  LEAK близнец train/val: {t[:70]!r}")
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
     for name, part in (("train.jsonl", train), ("val.jsonl", val)):
-        with (OUT_DIR / name).open("w", encoding="utf-8") as f:
+        with (out_dir / name).open("w", encoding="utf-8") as f:
             for s in part:
                 f.write(json.dumps(s, ensure_ascii=False) + "\n")
 
@@ -350,6 +392,7 @@ def main() -> int:
         "val": len(val),
         "curated": len(curated),
         "auto_glossary": len(auto),
+        "skill_seed": len(skill_seed),
         "auto_extra": {k: len(v) for k, v in extra.items()},
         "dropped": len(all_samples) - len(ok),
         "warnings": len(warns),
@@ -360,7 +403,7 @@ def main() -> int:
         "val_chapters": val_chapters,
         "twin_overlap_train_val": len(twins),
     }
-    (OUT_DIR / "dataset_stats.json").write_text(
+    (out_dir / "dataset_stats.json").write_text(
         json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(json.dumps(stats, ensure_ascii=False, indent=2))
