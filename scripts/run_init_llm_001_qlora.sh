@@ -8,6 +8,7 @@ cd "$ROOT"
 
 PYTHON="${PYTHON:-python}"
 CONFIG="${CONFIG:-training/configs/skills-v1-qlora.yaml}"
+export CONFIG
 
 echo "[init-llm-001] validate source corpus and candidate benchmark"
 "$PYTHON" scripts/validate_skill_corpus.py
@@ -32,11 +33,15 @@ PY
 echo "[init-llm-001] fail-closed CUDA / QLoRA preflight"
 "$PYTHON" - <<'PY'
 import importlib.metadata as md
+import os
 import torch
 import yaml
 from pathlib import Path
 
-cfg = yaml.safe_load(Path("training/configs/skills-v1-qlora.yaml").read_text())
+cfg_path = Path(os.environ["CONFIG"])
+if not cfg_path.is_file():
+    raise SystemExit(f"training config not found: {cfg_path}")
+cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
 assert cfg.get("qlora", {}).get("enabled") is True, "QLoRA must be enabled"
 assert cfg.get("qlora", {}).get("quant_type") == "nf4", "NF4 required"
 assert torch.cuda.is_available(), "CUDA unavailable: refusing CPU fallback"
