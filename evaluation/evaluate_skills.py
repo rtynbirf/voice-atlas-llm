@@ -158,7 +158,7 @@ def main() -> int:
     started = time.time()
     results = generate(args, rows, system)
     report = {
-        "protocol": "skills-benchmark-v1-rag-free-greedy",
+        "protocol": f"{Path(args.benchmark).stem}-rag-free-greedy",
         "base_model": args.base,
         "base_revision": args.revision,
         "system_prompt_sha256": hashlib.sha256(system.encode("utf-8")).hexdigest(),

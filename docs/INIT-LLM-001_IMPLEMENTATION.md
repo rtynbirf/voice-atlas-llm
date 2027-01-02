@@ -4,8 +4,8 @@
 
 | Component | State | Evidence |
 |---|---|---|
-| Multi-domain seed corpus | Present | 30 authored examples across 9 domains and multiple JSONL shards |
-| Independent benchmark | Present | 24 held-out tasks across the main and extra benchmark shards |
+| Multi-domain seed corpus | Present | 36 authored examples across 9 domains and five JSONL shards |
+| Independent benchmark | Present | 28 held-out tasks in benchmark v1 (quarantined); 24 candidate tasks in benchmark v2 (independence still under audit) |
 | Corpus validator | Implemented | `scripts/validate_skill_corpus.py`; checks schema, duplicate prompts, source-license metadata and exact prompt leakage |
 | Dataset builder | Implemented | `scripts/build_skills_dataset.py`; writes train/val JSONL and SHA-256 manifest |
 | Split isolation | Implemented | Every `split_group` remains in one partition; manifest records empty overlap |
@@ -13,7 +13,7 @@
 | Base-vs-adapter comparator | Implemented | `evaluation/compare_skill_reports.py`; rejects mismatched base revision, system prompt, decoding, benchmark IDs or domain labels |
 | Independent model evaluator | Implemented | `evaluation/evaluate_skills.py`; RAG-free, includes all benchmark shards and emits per-domain/per-item results |
 | GGUF export bridge | Implemented, not run | `scripts/export_adapter_gguf.py` merges PEFT, calls llama.cpp converter/quantizer, splits GGUF and writes sizes/SHA-256 manifest |
-| CI coverage | Updated but disabled | `.github/workflows/ci.yml` includes corpus, evaluator, QLoRA-config, A/B and GGUF-split tests; GitHub reports workflow state `disabled_manually` |
+| CI coverage | Dedicated gate enabled; general CI disabled | `.github/workflows/init-llm-001.yml` is the active INIT-LLM-001 gate. Repository-wide `.github/workflows/ci.yml` is `disabled_manually`; do not treat it as executed evidence. |
 
 ## Reproduction commands
 
@@ -24,7 +24,7 @@ pytest tests/test_validate_skill_corpus.py tests/test_skills_eval.py tests/test_
 
 # Baseline (no adapter)
 python evaluation/evaluate_skills.py \
-  --base Qwen/Qwen2.5-0.5B-Instruct --revision 7ae557604adf67be50417f59c2c2f167def9a775 --revision 7ae557604adf67be50417f59c2c2f167def9a775 \
+  --base Qwen/Qwen2.5-0.5B-Instruct --revision 7ae557604adf67be50417f59c2c2f167def9a775 \
   --out evaluation/skills_base_report.json
 
 # Fine-tune (CUDA + bitsandbytes required)
@@ -61,13 +61,13 @@ The evaluator reports lexical rubric-term coverage. It is deterministic and insp
 
 ## Existing smoke evidence and split change
 
-The repository contains a recorded CPU smoke run using `sshleifer/tiny-gpt2` (64 trainable parameters), 21 train / 9 validation examples, final validation loss 10.8249 and 2.8 seconds. This proves only that the old smoke path executed. It used the previous row-level split; the current builder keeps `split_group` intact and deterministically produces a 24/6 partition. Re-run the smoke after regenerating the split before treating that old log as evidence for the current dataset.
+The repository contains a recorded CPU smoke run using `sshleifer/tiny-gpt2` (64 trainable parameters), 21 train / 9 validation examples, final validation loss 10.8249 and 2.8 seconds. This proves only that the old smoke path executed. It used the previous row-level split; the current builder keeps `split_group` intact and deterministically produces a 29/7 partition. Re-run the smoke after regenerating the split before treating that old log as evidence for the current dataset.
 
-## Not yet demonstrated
+## Benchmark validity\n\nBenchmark v1 has eight conceptually overlapping items and is quarantined for confirmatory capability claims (`evaluation/benchmark_v1_independence_audit.json`). Benchmark v2 contains 24 newly authored tasks, but authorship novelty is not proof of construct independence: the manual crosswalk flags SB2-002, SB2-003, SB2-006, SB2-007, SB2-009, SB2-012, SB2-016 and SB2-021 for conceptual overlap or close adjacency to trained skills. These flags are risks, not proof of memorization. Do not treat v2 as a fully independent confirmatory benchmark until these tasks are replaced or independently justified and the evaluator is run against the frozen v2 file.\n\n## Not yet demonstrated
 
 - The new multi-domain 4-bit QLoRA run and PEFT→GGUF export have not been executed; no new adapter weights are claimed. They require a CUDA runner with bitsandbytes and a llama.cpp toolchain.
 - Base-vs-adapter benchmark reports have not been produced.
 - SINGULYAR runtime loading of new weights has not been performed. Separate SINGULYAR PR #303 only prepares the existing browser-local wllama adapter to accept a versioned manifest with part integrity checks.
-- No green workflow run on the latest PR head has been observed. GitHub reports the repository's `CI` workflow as `disabled_manually`; the code is present but its tests have not executed.
+- The repository-wide `CI` workflow is reported `disabled_manually`. The dedicated `INIT-LLM-001` workflow is separate and runs the task-specific gates; check its result against the exact PR head SHA before claiming the current head is green.
 
 The repository already contains earlier voice-domain LoRA/QLoRA work. That is distinct from this new multi-domain INIT-LLM-001 run and does not establish that the new skill corpus improved the model.
