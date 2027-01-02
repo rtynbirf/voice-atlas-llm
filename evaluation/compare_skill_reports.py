@@ -58,7 +58,6 @@ def compare(base: dict, tuned: dict) -> dict:
         "base_revision": base["base_revision"],
         "benchmark_ids": base["benchmark_ids"],
         "benchmark_sha256": base["benchmark_sha256"],
-        "benchmark_sha256": base["benchmark_sha256"],
         "system_prompt_sha256": base["system_prompt_sha256"],
         "decoding": base["decoding"],
         "metric_note": "Delta is lexical rubric-term coverage only; not a semantic or human quality judgement.",
