@@ -97,3 +97,40 @@ def test_comparison_rejects_report_with_missing_benchmark_rows():
     else:
         raise AssertionError("missing benchmark rows must not be accepted")
 
+
+
+def test_compare_rejects_duplicate_ids_disguised_as_full_coverage():
+    base = report(None, [0.2, 0.4])
+    tuned = report("adapter-v1", [0.6, 0.5])
+    base["benchmark_ids"] = ["r1", "r1"]
+    try:
+        MODULE.compare(base, tuned)
+    except ValueError as exc:
+        assert "uniquely cover" in str(exc)
+    else:
+        raise AssertionError("duplicate IDs must not count as complete coverage")
+
+
+def test_compare_rejects_aggregate_inconsistent_with_item_scores():
+    base = report(None, [0.2, 0.4])
+    tuned = report("adapter-v1", [0.6, 0.5])
+    tuned["aggregate"]["mean_rubric_term_coverage"] = 0.99
+    try:
+        MODULE.compare(base, tuned)
+    except ValueError as exc:
+        assert "aggregate does not match" in str(exc)
+    else:
+        raise AssertionError("tampered aggregate must not be accepted")
+
+
+def test_compare_rejects_duplicate_per_item_results():
+    base = report(None, [0.2, 0.4])
+    tuned = report("adapter-v1", [0.6, 0.5])
+    tuned["results"][1]["id"] = tuned["results"][0]["id"]
+    try:
+        MODULE.compare(base, tuned)
+    except ValueError as exc:
+        assert "duplicate or missing" in str(exc)
+    else:
+        raise AssertionError("duplicate result IDs must not be accepted")
+
