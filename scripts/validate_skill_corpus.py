@@ -65,7 +65,7 @@ def validate(train_path, benchmark_path):
         if norm in seen: errors.append(f"benchmark:{n}: exact train/benchmark leakage")
         prompt_terms = {token for token in re.findall(r"[a-zа-яё0-9]+", norm) if len(token) > 2}
         for train_n, train_row in train:
-            train_norm = re.sub(r"\\s+", " ", train_row.get("instruction", "").strip().lower())
+            train_norm = re.sub(r"\s+", " ", train_row.get("instruction", "").strip().lower())
             train_terms = {token for token in re.findall(r"[a-zа-яё0-9]+", train_norm) if len(token) > 2}
             shared = prompt_terms & train_terms
             union = prompt_terms | train_terms
