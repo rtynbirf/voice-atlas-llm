@@ -34,3 +34,20 @@ def test_evaluator_uses_training_prompt_format():
     source = inspect.getsource(module.generate)
     assert "prompt = build_prompt(system, row[\"prompt\"])" in source
     assert "apply_chat_template" not in source
+
+
+def test_evaluator_defaults_to_dedicated_init_system_prompt():
+    """INIT-LLM-001 must not inherit the unrelated voice-cloning persona."""
+    import importlib.util
+    from types import SimpleNamespace
+
+    path = ROOT / "evaluation/evaluate_skills.py"
+    spec = importlib.util.spec_from_file_location("evaluate_skills_prompt_test", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+
+    expected = (ROOT / "data/skills_v1/system_prompt.txt").read_text(encoding="utf-8")
+    actual = module.resolve_system(SimpleNamespace(system=None, adapter=None))
+    assert actual == expected
+    assert "клонированию голоса" not in actual.lower()
