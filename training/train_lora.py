@@ -46,6 +46,14 @@ def load_jsonl(path: Path) -> list[dict]:
         return [json.loads(line) for line in f if line.strip()]
 
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 class SFTDataset(Dataset):
     """Токенизированные пары с маской лосса: лосс только на ответе."""
 
@@ -309,6 +317,21 @@ def main() -> int:
     system = (ROOT / cfg["system_prompt_file"]).read_text(encoding="utf-8")
     train_rows = load_jsonl(ROOT / cfg["data"]["train"])
     val_rows = load_jsonl(ROOT / cfg["data"]["val"])
+    config_path = Path(args.config)
+    if not config_path.is_absolute():
+        config_path = ROOT / config_path
+    run_fingerprint_payload = {
+        "config_sha256": sha256_file(config_path),
+        "train_sha256": sha256_file(ROOT / cfg["data"]["train"]),
+        "val_sha256": sha256_file(ROOT / cfg["data"]["val"]),
+        "base_model": base_model,
+        "base_model_revision": model_revision,
+        "seed": cfg.get("seed", 42),
+        "limit": args.limit,
+    }
+    run_fingerprint = hashlib.sha256(
+        json.dumps(run_fingerprint_payload, sort_keys=True).encode("utf-8")
+    ).hexdigest()
     if args.limit:
         train_rows = train_rows[: args.limit]
         val_rows = val_rows[: max(1, args.limit // 8)]
@@ -365,6 +388,8 @@ def main() -> int:
             "history": history,
             "grads": grads,
             "elapsed_sec": history.get("elapsed_sec", 0.0) + (time.time() - t0),
+            "run_fingerprint": run_fingerprint,
+            "run_fingerprint_payload": run_fingerprint_payload,
         }, tmp)
         os.replace(tmp, out_dir / "resume_state.pt")  # атомарно: килл не портит файл
 
@@ -372,6 +397,11 @@ def main() -> int:
         rs_path = out_dir / "resume_state.pt"
         if rs_path.exists():
             rs = torch.load(rs_path, map_location="cpu", weights_only=False)
+            if rs.get("run_fingerprint") != run_fingerprint:
+                raise RuntimeError(
+                    "resume checkpoint provenance mismatch: config, train/val data, "
+                    "base model revision, seed, or limit changed; refusing unsafe resume"
+                )
             model.load_state_dict(rs["lora"], strict=False)
             optimizer.load_state_dict(rs["optimizer"])
             scheduler.load_state_dict(rs["scheduler"])
