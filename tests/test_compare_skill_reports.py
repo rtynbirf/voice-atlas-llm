@@ -21,6 +21,8 @@ def report(adapter, scores):
         "base_revision": "rev-a",
         "system_prompt_sha256": "a" * 64,
         "benchmark_ids": ["r1", "s1"],
+        "benchmark_total_ids": 2,
+        "evaluation_complete": True,
         "benchmark_sha256": "b" * 64,
         "decoding": {"do_sample": False, "max_new_tokens": 256},
         "adapter": adapter,
@@ -71,3 +73,27 @@ def test_comparison_rejects_same_ids_with_different_benchmark_content():
         assert "benchmark_sha256" in str(exc)
     else:
         raise AssertionError("different benchmark content must not be compared")
+
+def test_comparison_rejects_partial_evaluation_even_when_conditions_match():
+    base = report(None, [0.2, 0.4])
+    tuned = report("adapter-v1", [0.6, 0.5])
+    base["evaluation_complete"] = False
+    try:
+        MODULE.compare(base, tuned)
+    except ValueError as exc:
+        assert "incomplete" in str(exc)
+    else:
+        raise AssertionError("partial benchmark evaluation must not be accepted")
+
+
+def test_comparison_rejects_report_with_missing_benchmark_rows():
+    base = report(None, [0.2, 0.4])
+    tuned = report("adapter-v1", [0.6, 0.5])
+    tuned["benchmark_total_ids"] = 3
+    try:
+        MODULE.compare(base, tuned)
+    except ValueError as exc:
+        assert "full benchmark" in str(exc)
+    else:
+        raise AssertionError("missing benchmark rows must not be accepted")
+
