@@ -10,7 +10,7 @@ from pathlib import Path
 def load(path: Path) -> dict:
     report = json.loads(path.read_text(encoding="utf-8"))
     required = ("protocol", "base_model", "base_revision", "system_prompt_sha256",
-                "benchmark_ids", "benchmark_sha256", "decoding", "aggregate", "results")
+                "benchmark_ids", "benchmark_total_ids", "evaluation_complete", "benchmark_sha256", "decoding", "aggregate", "results")
     missing = [key for key in required if key not in report]
     if missing:
         raise ValueError(f"{path}: missing report fields: {missing}")
@@ -18,8 +18,13 @@ def load(path: Path) -> dict:
 
 
 def compare(base: dict, tuned: dict) -> dict:
+    for label, report in (("base", base), ("fine-tuned", tuned)):
+        if report["evaluation_complete"] is not True:
+            raise ValueError(f"{label} report is incomplete; full benchmark evaluation is required")
+        if len(report["benchmark_ids"]) != report["benchmark_total_ids"]:
+            raise ValueError(f"{label} report benchmark_ids do not cover the full benchmark")
     for key in ("protocol", "base_model", "base_revision", "system_prompt_sha256",
-                "benchmark_ids", "benchmark_sha256", "decoding"):
+                "benchmark_ids", "benchmark_total_ids", "evaluation_complete", "benchmark_sha256", "decoding"):
         if base[key] != tuned[key]:
             raise ValueError(f"reports are not comparable: {key} differs")
     if base.get("adapter") not in (None, ""):
@@ -57,6 +62,8 @@ def compare(base: dict, tuned: dict) -> dict:
         "base_model": base["base_model"],
         "base_revision": base["base_revision"],
         "benchmark_ids": base["benchmark_ids"],
+        "benchmark_total_ids": base["benchmark_total_ids"],
+        "evaluation_complete": True,
         "benchmark_sha256": base["benchmark_sha256"],
         "system_prompt_sha256": base["system_prompt_sha256"],
         "decoding": base["decoding"],
