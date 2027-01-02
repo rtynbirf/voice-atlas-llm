@@ -1,82 +1,36 @@
 {
-  "audit_id": "INIT-LLM-001-BENCHMARK-V2-INDEPENDENCE-001",
-  "benchmark": "evaluation/skills_benchmark_v2.jsonl",
+  "audit_id": "INIT-LLM-001-BENCHMARK-V2-INDEPENDENCE-002",
+  "benchmark": "evaluation/skills_benchmark_v2.jsonl (+ _extra)",
   "benchmark_examples": 32,
   "training_corpus_examples": 36,
-  "status": "CANDIDATE_ONLY_NOT_YET_CONFIRMATORY",
-  "method": "Manual conceptual crosswalk of all 24 candidate v2 tasks against the 36-example training corpus, supplemented by lexical overlap screening.",
+  "status": "CANDIDATE_ONLY_PENDING_BLIND_ADJUDICATION",
+  "method": "Manual conceptual crosswalk of all 32 benchmark tasks against all 36 training instructions, plus exact-prompt and lexical Jaccard screening. Thirteen previously flagged tasks were rewritten and screened again.",
+  "lexical_screen": {
+    "metric": "prompt-vs-train-instruction token Jaccard",
+    "minimum_shared_tokens": 3,
+    "threshold": 0.25,
+    "candidate_pairs": 0
+  },
+  "replaced_items": [
+    "SB2-002",
+    "SB2-003",
+    "SB2-006",
+    "SB2-007",
+    "SB2-009",
+    "SB2-012",
+    "SB2-016",
+    "SB2-021",
+    "SB2-B21",
+    "SB2-B23",
+    "SB2-B24",
+    "SB2-026",
+    "SB2-028"
+  ],
   "limitations": [
-    "A low lexical-overlap score does not establish semantic independence.",
-    "Shared task family or trained decision rule can create construct overlap without shared wording.",
-    "Flagged overlap is a risk requiring replacement or justification, not proof of memorization."
+    "Lexical similarity is not semantic equivalence.",
+    "Editorial review is not an independent blind adjudication.",
+    "Response-level leakage and construct validity remain untested."
   ],
-  "flagged_items": [
-    {
-      "benchmark_id": "SB2-002",
-      "severity": "high",
-      "risk": "Freshness/current-HEAD evidence checking is close to repository evidence-audit training."
-    },
-    {
-      "benchmark_id": "SB2-003",
-      "severity": "critical",
-      "risk": "Training-loss versus external capability claim directly overlaps the trained refusal-to-claim-skill-growth rule."
-    },
-    {
-      "benchmark_id": "SB2-006",
-      "severity": "medium",
-      "risk": "External API timeout/monitoring resembles trained API safety and tool-failure handling."
-    },
-    {
-      "benchmark_id": "SB2-007",
-      "severity": "high",
-      "risk": "Causal inference from advertising/sales correlation overlaps causal-caution training."
-    },
-    {
-      "benchmark_id": "SB2-009",
-      "severity": "high",
-      "risk": "Tool timeout with pressure to invent a value overlaps action-honesty and unsubstantiated-claim training."
-    },
-    {
-      "benchmark_id": "SB2-012",
-      "severity": "high",
-      "risk": "Fine-tuning overfit and held-out evaluation overlaps split-group leakage and evaluation-integrity training."
-    },
-    {
-      "benchmark_id": "SB2-016",
-      "severity": "medium",
-      "risk": "Source/reproducibility triage is adjacent to trained repository/research evidence auditing."
-    },
-    {
-      "benchmark_id": "SB2-021",
-      "severity": "high",
-      "risk": "Matched decoding protocol overlaps the trained Base-versus-Adapter comparison protocol."
-    },
-    {
-      "benchmark_id": "SB2-B21",
-      "severity": "high",
-      "risk": "Expert authority versus independent reproducibility overlaps evidence provenance and source-quality training."
-    },
-    {
-      "benchmark_id": "SB2-B23",
-      "severity": "high",
-      "risk": "Chronological validation and future leakage overlap train/test split and leakage-control training."
-    },
-    {
-      "benchmark_id": "SB2-B24",
-      "severity": "high",
-      "risk": "Stale quote versus current price overlaps action honesty and refusal to invent unavailable tool results."
-    },
-    {
-      "benchmark_id": "SB2-026",
-      "severity": "high",
-      "risk": "Chunk integrity and activation gate overlap artifact integrity/manifest validation work."
-    },
-    {
-      "benchmark_id": "SB2-028",
-      "severity": "high",
-      "risk": "Selective reporting and complete run registry overlap evidence completeness and unsubstantiated-claim training."
-    }
-  ],
-  "decision": "Benchmark v2 consists of 32 items across the primary and _extra shards. It remains a candidate, not a confirmatory independent benchmark: the flagged items show conceptual adjacency to trained rules. Keep it quarantined for capability-gain claims until flagged items are replaced or independently justified; then freeze the exact content hash and run identical Base/Adapter protocols.",
+  "decision": "Do not use as confirmatory capability evidence until blind adjudication and response-level review are complete. Preserve v1 as historical and freeze v2 content hash before Base/Adapter runs.",
   "reviewed_at": "2027-01-02"
 }
