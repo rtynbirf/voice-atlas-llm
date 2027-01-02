@@ -18,5 +18,15 @@
     "No embedding-based semantic-equivalence detector is claimed.",
     "Blind adjudication and response-level leakage review remain separate evidence gates."
   ],
-  "historical_v1": "Preserved unchanged."
+  "historical_v1": "Preserved unchanged.",
+  "ci_lexical_audit": {
+    "status": "PASS",
+    "threshold": 0.25,
+    "max_token_coverage": 0.1875,
+    "failures": 0,
+    "train_examples": 36,
+    "benchmark_tasks": 32,
+    "evidence_file": "evaluation/reports/benchmark_v2_lexical_leakage_40f95df.json",
+    "head_sha": "40f95dfd77d0cd29adee8a27ed2011833596343f"
+  }
 }
