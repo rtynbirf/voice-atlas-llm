@@ -184,6 +184,8 @@ def main() -> int:
         "adapter": args.adapter,
         "benchmark": args.benchmark,
         "benchmark_ids": [r["id"] for r in rows],
+        "benchmark_total_ids": len(load_benchmark(ROOT / args.benchmark)),
+        "evaluation_complete": args.max_samples is None or len(rows) == len(load_benchmark(ROOT / args.benchmark)),
         "benchmark_sha256": benchmark_sha256(ROOT / args.benchmark),
         "decoding": {"do_sample": False, "max_new_tokens": args.max_new_tokens},
         "metric_note": "Lexical rubric-term coverage is a proxy, not a semantic or human quality score.",
