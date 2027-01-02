@@ -32,5 +32,15 @@
     "Response-level leakage and construct validity remain untested."
   ],
   "decision": "Do not use as confirmatory capability evidence until blind adjudication and response-level review are complete. Preserve v1 as historical and freeze v2 content hash before Base/Adapter runs.",
-  "reviewed_at": "2027-01-02"
+  "reviewed_at": "2027-01-02",
+  "token_coverage_screen": {
+    "metric": "max token coverage of benchmark prompt+rubric against one train instruction+output",
+    "threshold": 0.25,
+    "observed_max": 0.1875,
+    "failures": 0,
+    "train_examples": 36,
+    "benchmark_tasks": 32,
+    "evidence_file": "evaluation/reports/benchmark_v2_lexical_leakage_40f95df.json",
+    "evidence_head_sha": "40f95dfd77d0cd29adee8a27ed2011833596343f"
+  }
 }
