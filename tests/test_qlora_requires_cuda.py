@@ -44,3 +44,9 @@ def test_cuda_runner_never_falls_back_to_cpu():
     assert "assert torch.cuda.is_available()" in src
     assert "QLoRA must be enabled" in src
     assert "exec \"$PYTHON\" training/train_lora.py" in src
+
+
+def test_resume_checkpoint_preserves_cuda_rng_state():
+    src = (ROOT / "training/train_lora.py").read_text(encoding="utf-8")
+    assert '"cuda_rng": torch.cuda.get_rng_state_all()' in src
+    assert "torch.cuda.set_rng_state_all(rs[\"cuda_rng\"])" in src
