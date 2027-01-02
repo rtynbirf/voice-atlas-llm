@@ -4,13 +4,13 @@
 
 | Component | State | Evidence |
 |---|---|---|
-| Multi-domain seed corpus | Present | 36 authored examples across 9 domains and five JSONL shards |
-| Independent benchmark | Present | 28 held-out tasks in benchmark v1 (quarantined); 32 candidate tasks in benchmark v2 (independence still under audit) |
-| Corpus validator | Implemented | `scripts/validate_skill_corpus.py`; checks schema, duplicate prompts, source-license metadata and exact prompt leakage |
+| Multi-domain seed corpus | Present | 36 authored examples across 9 domains and four JSONL shards |
+| Independent benchmark | Present | 28 historical v1 tasks (quarantined); 32 candidate v2 tasks (blind adjudication pending) |
+| Corpus validator | Implemented | `scripts/validate_skill_corpus.py`; checks schema, duplicate prompts, source-license metadata, exact leakage and high lexical overlap |
 | Dataset builder | Implemented | `scripts/build_skills_dataset.py`; writes train/val JSONL and SHA-256 manifest |
 | Split isolation | Implemented | Every `split_group` remains in one partition; manifest records empty overlap |
 | True QLoRA path | Implemented, not run | `training/train_lora.py` supports CUDA 4-bit NF4 + double quantization via bitsandbytes/PEFT; CPU smoke remains ordinary LoRA |
-| Base-vs-adapter comparator | Implemented | `evaluation/compare_skill_reports.py`; rejects mismatched base revision, system prompt, decoding, benchmark IDs or domain labels |
+| Base-vs-adapter comparator | Implemented | `evaluation/compare_skill_reports.py`; rejects mismatched base revision, system prompt, decoding, benchmark IDs, content hash or domain labels |
 | Independent model evaluator | Implemented | `evaluation/evaluate_skills.py`; RAG-free, includes all benchmark shards and emits per-domain/per-item results |
 | GGUF export bridge | Implemented, not run | `scripts/export_adapter_gguf.py` merges PEFT, calls llama.cpp converter/quantizer, splits GGUF and writes sizes/SHA-256 manifest |
 | CI coverage | Dedicated gate enabled; general CI disabled | `.github/workflows/init-llm-001.yml` is the active INIT-LLM-001 gate. Repository-wide `.github/workflows/ci.yml` is `disabled_manually`; do not treat it as executed evidence. |
