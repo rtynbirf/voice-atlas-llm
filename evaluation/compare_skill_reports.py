@@ -21,8 +21,21 @@ def compare(base: dict, tuned: dict) -> dict:
     for label, report in (("base", base), ("fine-tuned", tuned)):
         if report["evaluation_complete"] is not True:
             raise ValueError(f"{label} report is incomplete; full benchmark evaluation is required")
-        if len(report["benchmark_ids"]) != report["benchmark_total_ids"]:
-            raise ValueError(f"{label} report benchmark_ids do not cover the full benchmark")
+        ids = report["benchmark_ids"]
+        if len(ids) != report["benchmark_total_ids"] or len(set(ids)) != len(ids):
+            raise ValueError(f"{label} report benchmark_ids do not uniquely cover the full benchmark")
+        if not isinstance(report["results"], list) or len(report["results"]) != report["benchmark_total_ids"]:
+            raise ValueError(f"{label} report results do not cover the full benchmark")
+        result_ids = [row.get("id") for row in report["results"]]
+        if len(set(result_ids)) != len(result_ids) or set(result_ids) != set(ids):
+            raise ValueError(f"{label} report has duplicate or missing per-item result IDs")
+        scores = [float(row["rubric_term_coverage"]) for row in report["results"]]
+        if any(not 0.0 <= score <= 1.0 for score in scores):
+            raise ValueError(f"{label} report contains out-of-range rubric coverage")
+        recomputed = sum(scores) / len(scores)
+        recorded = float(report["aggregate"]["mean_rubric_term_coverage"])
+        if abs(recomputed - recorded) > 1e-9:
+            raise ValueError(f"{label} report aggregate does not match per-item results")
     for key in ("protocol", "base_model", "base_revision", "system_prompt_sha256",
                 "benchmark_ids", "benchmark_total_ids", "evaluation_complete", "benchmark_sha256", "decoding"):
         if base[key] != tuned[key]:
