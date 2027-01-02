@@ -536,6 +536,8 @@ def main() -> int:
         "run_status": "completed",
         "base_model": base_model,
         "base_model_revision": model_revision,
+        "run_fingerprint": run_fingerprint,
+        "run_fingerprint_payload": run_fingerprint_payload,
         "quantization": cfg.get("qlora", {"enabled": False}),
         "qlora_verified_loaded_in_4bit": bool(
             qlora_enabled and getattr(model.get_base_model(), "is_loaded_in_4bit", False)
