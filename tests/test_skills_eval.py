@@ -55,3 +55,17 @@ def test_system_prompt_resolution_uses_same_saved_adapter_prompt(tmp_path):
     assert MODULE.resolve_system(args) == "same system prompt"
     args.system = "explicit override"
     assert MODULE.resolve_system(args) == "explicit override"
+
+
+
+def test_benchmark_sha256_covers_extra_shard_and_content(tmp_path):
+    primary = tmp_path / "benchmark.jsonl"
+    extra = tmp_path / "benchmark_extra.jsonl"
+    primary.write_text(json.dumps({"id": "a"}) + chr(10), encoding="utf-8")
+    first = MODULE.benchmark_sha256(primary)
+    extra.write_text(json.dumps({"id": "b"}) + chr(10), encoding="utf-8")
+    second = MODULE.benchmark_sha256(primary)
+    assert first != second
+    extra.write_text(json.dumps({"id": "c"}) + chr(10), encoding="utf-8")
+    third = MODULE.benchmark_sha256(primary)
+    assert second != third
