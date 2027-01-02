@@ -1,8 +1,8 @@
 {
  "hologram": 1,
- "root": "05393409d291731dbd910eddfe4e16fec33ece40a1f7596a123db6d32aaa96de",
- "n": 95,
- "storage": 61,
+ "root": "a6b657796f379bb6c732a3e08dba0b5c6f44259d1614f79c800a9a322a88d896",
+ "n": 96,
+ "storage": 62,
  "r": 3,
  "self": {
   "name": "voice-atlas-llm",
@@ -54,6 +54,10 @@
   {
    "name": "commons",
    "hash": "00bf7a48c328bf939c5ec37f413b7ef4ab7a23f8618e57bd916cdc57ece83942"
+  },
+  {
+   "name": "dashboard",
+   "hash": "5932cb88ec496c504ee4d41890edb28b41ee26b3956dbe55c7dd35f2e30ed550"
   },
   {
    "name": "disciplina-myshleniya",
