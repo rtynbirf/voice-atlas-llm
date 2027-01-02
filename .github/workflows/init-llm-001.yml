@@ -36,6 +36,8 @@ permissions:
 jobs:
   skill-corpus-and-gates:
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
