@@ -63,7 +63,13 @@ The evaluator reports lexical rubric-term coverage. It is deterministic and insp
 
 The repository contains a recorded CPU smoke run using `sshleifer/tiny-gpt2` (64 trainable parameters), 21 train / 9 validation examples, final validation loss 10.8249 and 2.8 seconds. This proves only that the old smoke path executed. It used the previous row-level split; the current builder keeps `split_group` intact and deterministically produces a 29/7 partition. Re-run the smoke after regenerating the split before treating that old log as evidence for the current dataset.
 
-## Benchmark validity\n\nBenchmark v1 has eight conceptually overlapping items and is quarantined for confirmatory capability claims (`evaluation/benchmark_v1_independence_audit.json`). Benchmark v2 contains 24 newly authored tasks, but authorship novelty is not proof of construct independence: the manual crosswalk flags SB2-002, SB2-003, SB2-006, SB2-007, SB2-009, SB2-012, SB2-016 and SB2-021 for conceptual overlap or close adjacency to trained skills. These flags are risks, not proof of memorization. Do not treat v2 as a fully independent confirmatory benchmark until these tasks are replaced or independently justified and the evaluator is run against the frozen v2 file.\n\n## Not yet demonstrated
+## Benchmark independence v2
+
+The v1 benchmark files are preserved unchanged as historical artifacts and are not accepted as confirmatory evidence. The default validator and evaluator now use `skills_benchmark_v2.jsonl` plus its extra shard. V2 contains 28 tasks. All 28 prompts were rewritten after pairwise review against all 36 training instructions. The lexical gate rejects exact matches and prompt/train instruction pairs with at least three shared tokens and Jaccard >= 0.25; the current v2 set has zero candidates above that threshold.
+
+The provenance record deliberately limits the claim: editorial review plus lexical screening does not prove semantic independence. A separate blind adjudication and response-level leakage review remain necessary before capability claims. Evaluation reports include SHA-256 over both benchmark shards; Base/Adapter comparison rejects different benchmark contents.
+
+## Not yet demonstrated
 
 - The new multi-domain 4-bit QLoRA run and PEFT→GGUF export have not been executed; no new adapter weights are claimed. They require a CUDA runner with bitsandbytes and a llama.cpp toolchain.
 - Base-vs-adapter benchmark reports have not been produced.
