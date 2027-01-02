@@ -21,6 +21,7 @@ def report(adapter, scores):
         "base_revision": "rev-a",
         "system_prompt_sha256": "a" * 64,
         "benchmark_ids": ["r1", "s1"],
+        "benchmark_sha256": "b" * 64,
         "decoding": {"do_sample": False, "max_new_tokens": 256},
         "adapter": adapter,
         "aggregate": {"mean_rubric_term_coverage": sum(scores) / len(scores)},
@@ -57,3 +58,16 @@ def test_comparison_rejects_missing_or_extra_benchmark_ids():
         assert "benchmark_ids" in str(exc)
     else:
         raise AssertionError("different benchmark IDs must not be compared")
+
+
+
+def test_comparison_rejects_same_ids_with_different_benchmark_content():
+    base = report(None, [0.2, 0.4])
+    tuned = report("adapter-v1", [0.6, 0.5])
+    tuned["benchmark_sha256"] = "c" * 64
+    try:
+        MODULE.compare(base, tuned)
+    except ValueError as exc:
+        assert "benchmark_sha256" in str(exc)
+    else:
+        raise AssertionError("different benchmark content must not be compared")
