@@ -23,6 +23,40 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def validate_training_evidence(adapter_dir: Path, base_model: str,
+                             base_revision: str | None) -> dict:
+    """Refuse to export adapters without a completed, matching CUDA QLoRA run."""
+    report_path = adapter_dir / "training_report.json"
+    if not report_path.is_file():
+        raise ValueError(f"missing training evidence: {report_path}")
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    if report.get("run_status") != "completed":
+        raise ValueError("training report is not marked completed")
+    if report.get("qlora_verified_loaded_in_4bit") is not True:
+        raise ValueError("training report does not prove a loaded 4-bit QLoRA model")
+    if report.get("quantization", {}).get("enabled") is not True:
+        raise ValueError("training report does not declare QLoRA enabled")
+    if report.get("base_model") != base_model:
+        raise ValueError("training report base model does not match export base model")
+    if base_revision and report.get("base_model_revision") != base_revision:
+        raise ValueError("training report base revision does not match export revision")
+    fingerprint = report.get("run_fingerprint")
+    if not isinstance(fingerprint, str) or len(fingerprint) != 64 or any(
+        ch not in "0123456789abcdef" for ch in fingerprint.lower()
+    ):
+        raise ValueError("training report has no valid SHA-256 run fingerprint")
+    files = report.get("checksums", {}).get("files", {})
+    for filename in ("adapter_model.safetensors", "adapter_config.json"):
+        artifact = adapter_dir / filename
+        if not artifact.is_file():
+            raise ValueError(f"missing adapter artifact: {artifact}")
+        expected = next((value for key, value in files.items()
+                         if key.endswith("/" + filename)), None)
+        if not expected or sha256_file(artifact) != expected:
+            raise ValueError(f"training report checksum missing or mismatched: {filename}")
+    return report
+
+
 def split_gguf(source: Path, out_dir: Path, prefix: str, part_bytes: int) -> list[dict]:
     if part_bytes <= 0:
         raise ValueError("part_bytes must be positive")
@@ -80,6 +114,11 @@ def main() -> int:
     quantizer = Path(args.quantize_bin).resolve()
     if not adapter_dir.is_dir():
         raise SystemExit(f"adapter directory not found: {adapter_dir}")
+    try:
+        training_evidence = validate_training_evidence(
+            adapter_dir, args.base_model, args.base_model_revision)
+    except (ValueError, OSError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"refusing GGUF export without valid QLoRA evidence: {exc}") from exc
     if not converter.is_file():
         raise SystemExit(f"llama.cpp converter not found: {converter}")
     if not quantizer.is_file():
@@ -147,6 +186,8 @@ def main() -> int:
         "baseModel": args.base_model,
         "baseModelRevision": args.base_model_revision,
         "adapter": adapter_dir.name,
+        "trainingRunFingerprint": training_evidence["run_fingerprint"],
+        "trainingReportSha256": sha256_file(adapter_dir / "training_report.json"),
         "quantization": args.quantization,
         "nCtx": args.n_ctx,
         "baseUrl": args.base_url,
