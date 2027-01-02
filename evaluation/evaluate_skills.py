@@ -17,6 +17,9 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from training.prompt_format import build_prompt  # noqa: E402
+
 TOKEN_RE = re.compile(r"[a-zа-яё0-9][a-zа-яё0-9_-]*", re.IGNORECASE)
 STOP = {
     "это", "как", "что", "для", "или", "при", "если", "так", "его", "её", "необходимо", "нужно",
@@ -126,16 +129,9 @@ def generate(args, rows: list[dict], system: str) -> list[dict]:
     model.eval()
     results = []
     for index, row in enumerate(rows, 1):
-        messages = [
-            {"role": "system", "content": system},
-            {"role": "user", "content": row["prompt"]},
-        ]
-        if getattr(tokenizer, "chat_template", None):
-            prompt = tokenizer.apply_chat_template(
-                messages, tokenize=False, add_generation_prompt=True
-            )
-        else:
-            prompt = system + "\n\n" + row["prompt"] + "\nОтвет:"
+        # Match the exact prompt format used by SFTDataset/build_training_pair.
+        # Do not silently switch to a tokenizer chat template at evaluation time.
+        prompt = build_prompt(system, row["prompt"])
         inputs = tokenizer(prompt, return_tensors="pt").to(device)
         with torch.no_grad():
             output = model.generate(
