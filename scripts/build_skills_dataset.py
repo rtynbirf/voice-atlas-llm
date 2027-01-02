@@ -2,8 +2,8 @@
 """Convert skills_v1 seed corpus into LoRA train/val JSONL (instruction-tuning shape).
 
 Does NOT run training. Writes data/skills_v1/train.jsonl and val.jsonl with a
-hash manifest for reproducibility. Val is a group-safe holdout from the seed itself; split_group values never cross partitions. the separate evaluation/skills_benchmark_v1.jsonl remains the
-official capability benchmark and must not be mixed into training.
+hash manifest for reproducibility. Val is a group-safe holdout from the seed itself; split_group values never cross partitions. the separate evaluation/skills_benchmark_v2.jsonl (+ _extra shard) is a candidate
+held-out benchmark; it is audited separately and must not be mixed into training.
 """
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def main() -> None:
 
     # Keep every split_group wholly in one partition. A large authored shard may
     # exceed the validation target; it stays in train rather than leaking related
-    # examples across train/validation. The official held-out benchmark is separate.
+    # examples across train/validation. The candidate v2 held-out benchmark is separate.
     by_group: dict[str, list[dict]] = defaultdict(list)
     for index, row in enumerate(rows):
         group = str(row.get("meta", {}).get("split_group") or f"ungrouped-{index}")
@@ -107,7 +107,7 @@ def main() -> None:
         "train_split_groups": sorted(train_group_ids),
         "val_split_groups": sorted(val_group_ids),
         "split_group_overlap": sorted(train_group_ids & val_group_ids),
-        "note": "Official capability benchmark remains evaluation/skills_benchmark_v1.jsonl (held-out).",
+        "note": "Candidate held-out benchmark is evaluation/skills_benchmark_v2.jsonl plus its _extra shard; semantic independence remains subject to review.",
     }
     (out_dir / "dataset_stats.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
