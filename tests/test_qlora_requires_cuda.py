@@ -50,3 +50,17 @@ def test_resume_checkpoint_preserves_cuda_rng_state():
     src = (ROOT / "training/train_lora.py").read_text(encoding="utf-8")
     assert '"cuda_rng": torch.cuda.get_rng_state_all()' in src
     assert "torch.cuda.set_rng_state_all(rs[\"cuda_rng\"])" in src
+
+
+def test_resume_checkpoint_is_bound_to_exact_run_inputs():
+    src = (ROOT / "training/train_lora.py").read_text(encoding="utf-8")
+    assert '"run_fingerprint": run_fingerprint' in src
+    assert 'rs.get("run_fingerprint") != run_fingerprint' in src
+    assert "refusing unsafe resume" in src
+    assert '"train_sha256"' in src and '"val_sha256"' in src
+
+
+def test_qlora_preflight_uses_selected_config_path():
+    src = (ROOT / "scripts/run_init_llm_001_qlora.sh").read_text(encoding="utf-8")
+    assert "export CONFIG" in src
+    assert 'Path(os.environ["CONFIG"])' in src
