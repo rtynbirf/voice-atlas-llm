@@ -17,7 +17,7 @@ def test_validate_skill_corpus_passes_on_seed():
     payload = json.loads(proc.stdout)
     assert payload["status"] == "PASS"
     assert payload["train_examples"] == 36
-    assert payload["benchmark_examples"] == 28
+    assert payload["benchmark_examples"] == 32
     assert len(payload["domains"]) >= 9
 
 
