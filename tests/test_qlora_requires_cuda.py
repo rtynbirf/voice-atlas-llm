@@ -28,3 +28,19 @@ def test_qlora_enabled_refuses_cpu_device_logic():
     else:
         err = None
     assert err == "QLoRA requires CUDA"
+
+
+
+def test_qlora_trainer_fails_closed_if_4bit_load_is_not_active():
+    src = (ROOT / "training/train_lora.py").read_text(encoding="utf-8")
+    assert "is_loaded_in_4bit" in src
+    assert "does not report is_loaded_in_4bit=True" in src
+    assert "no trainable LoRA parameters were found" in src
+
+
+def test_cuda_runner_never_falls_back_to_cpu():
+    src = (ROOT / "scripts/run_init_llm_001_qlora.sh").read_text(encoding="utf-8")
+    assert "set -Eeuo pipefail" in src
+    assert "assert torch.cuda.is_available()" in src
+    assert "QLoRA must be enabled" in src
+    assert "exec \"$PYTHON\" training/train_lora.py" in src
