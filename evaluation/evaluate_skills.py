@@ -58,6 +58,11 @@ def summarize(rows: list[dict]) -> dict:
     }
 
 
+def benchmark_protocol(path: Path) -> str:
+    """Give each frozen benchmark version a distinct report protocol identifier."""
+    return f"{path.stem}-rag-free-greedy"
+
+
 def load_benchmark(path: Path) -> list[dict]:
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     extra = path.with_name(path.stem + "_extra" + path.suffix)
@@ -158,7 +163,7 @@ def main() -> int:
     started = time.time()
     results = generate(args, rows, system)
     report = {
-        "protocol": f"{Path(args.benchmark).stem}-rag-free-greedy",
+        "protocol": benchmark_protocol(Path(args.benchmark)),
         "base_model": args.base,
         "base_revision": args.revision,
         "system_prompt_sha256": hashlib.sha256(system.encode("utf-8")).hexdigest(),
