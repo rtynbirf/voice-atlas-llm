@@ -322,6 +322,8 @@ def main() -> int:
         config_path = ROOT / config_path
     run_fingerprint_payload = {
         "config_sha256": sha256_file(config_path),
+        "trainer_code_sha256": sha256_file(Path(__file__).resolve()),
+        "system_prompt_sha256": sha256_file(ROOT / cfg["system_prompt_file"]),
         "train_sha256": sha256_file(ROOT / cfg["data"]["train"]),
         "val_sha256": sha256_file(ROOT / cfg["data"]["val"]),
         "base_model": base_model,
