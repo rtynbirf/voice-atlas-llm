@@ -52,7 +52,7 @@ def test_benchmark_versions_load_independently_and_have_distinct_protocols():
     v1 = MODULE.load_benchmark(ROOT / "evaluation/skills_benchmark_v1.jsonl")
     v2 = MODULE.load_benchmark(ROOT / "evaluation/skills_benchmark_v2.jsonl")
     assert len(v1) == 28
-    assert len(v2) == 24
+    assert len(v2) == 32
     assert MODULE.benchmark_protocol(Path("skills_benchmark_v1.jsonl")) != MODULE.benchmark_protocol(Path("skills_benchmark_v2.jsonl"))
 
 

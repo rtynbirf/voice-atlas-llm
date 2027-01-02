@@ -5,7 +5,7 @@
 | Component | State | Evidence |
 |---|---|---|
 | Multi-domain seed corpus | Present | 36 authored examples across 9 domains and five JSONL shards |
-| Independent benchmark | Present | 28 held-out tasks in benchmark v1 (quarantined); 24 candidate tasks in benchmark v2 (independence still under audit) |
+| Independent benchmark | Present | 28 held-out tasks in benchmark v1 (quarantined); 32 candidate tasks in benchmark v2 (independence still under audit) |
 | Corpus validator | Implemented | `scripts/validate_skill_corpus.py`; checks schema, duplicate prompts, source-license metadata and exact prompt leakage |
 | Dataset builder | Implemented | `scripts/build_skills_dataset.py`; writes train/val JSONL and SHA-256 manifest |
 | Split isolation | Implemented | Every `split_group` remains in one partition; manifest records empty overlap |

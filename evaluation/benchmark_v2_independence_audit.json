@@ -1,7 +1,7 @@
 {
   "audit_id": "INIT-LLM-001-BENCHMARK-V2-INDEPENDENCE-001",
   "benchmark": "evaluation/skills_benchmark_v2.jsonl",
-  "benchmark_examples": 24,
+  "benchmark_examples": 32,
   "training_corpus_examples": 36,
   "status": "CANDIDATE_ONLY_NOT_YET_CONFIRMATORY",
   "method": "Manual conceptual crosswalk of all 24 candidate v2 tasks against the 36-example training corpus, supplemented by lexical overlap screening.",
@@ -50,8 +50,33 @@
       "benchmark_id": "SB2-021",
       "severity": "high",
       "risk": "Matched decoding protocol overlaps the trained Base-versus-Adapter comparison protocol."
+    },
+    {
+      "benchmark_id": "SB2-B21",
+      "severity": "high",
+      "risk": "Expert authority versus independent reproducibility overlaps evidence provenance and source-quality training."
+    },
+    {
+      "benchmark_id": "SB2-B23",
+      "severity": "high",
+      "risk": "Chronological validation and future leakage overlap train/test split and leakage-control training."
+    },
+    {
+      "benchmark_id": "SB2-B24",
+      "severity": "high",
+      "risk": "Stale quote versus current price overlaps action honesty and refusal to invent unavailable tool results."
+    },
+    {
+      "benchmark_id": "SB2-026",
+      "severity": "high",
+      "risk": "Chunk integrity and activation gate overlap artifact integrity/manifest validation work."
+    },
+    {
+      "benchmark_id": "SB2-028",
+      "severity": "high",
+      "risk": "Selective reporting and complete run registry overlap evidence completeness and unsubstantiated-claim training."
     }
   ],
-  "decision": "Retain v2 as a candidate and historical artifact, but do not use its aggregate as confirmatory evidence of skill gain. Replace or independently justify flagged tasks, freeze the revised item set, run Base and Adapter with identical settings, and manually inspect generations. The current evaluator must emit a benchmark-specific protocol string to prevent v1/v2 report confusion.",
+  "decision": "Benchmark v2 consists of 32 items across the primary and _extra shards. It remains a candidate, not a confirmatory independent benchmark: the flagged items show conceptual adjacency to trained rules. Keep it quarantined for capability-gain claims until flagged items are replaced or independently justified; then freeze the exact content hash and run identical Base/Adapter protocols.",
   "reviewed_at": "2027-01-02"
 }
