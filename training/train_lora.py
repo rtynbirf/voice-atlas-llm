@@ -358,6 +358,7 @@ def main() -> int:
             "optimizer": optimizer.state_dict(),
             "scheduler": scheduler.state_dict(),
             "torch_rng": torch.get_rng_state(),
+            "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
             "py_rng": random.getstate(),
             "gstep": gstep, "running": running,
             "epoch": epoch, "bidx": bidx,
@@ -379,6 +380,8 @@ def main() -> int:
                 if n in named and named[n].requires_grad:
                     named[n].grad = g.clone()
             torch.set_rng_state(rs["torch_rng"])
+            if torch.cuda.is_available() and rs.get("cuda_rng") is not None:
+                torch.cuda.set_rng_state_all(rs["cuda_rng"])
             random.setstate(rs["py_rng"])
             gstep, running = rs["gstep"], rs["running"]
             start_epoch, start_bidx = rs["epoch"], rs["bidx"]
